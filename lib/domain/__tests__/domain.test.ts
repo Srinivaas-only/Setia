@@ -7,6 +7,11 @@ import { TaxParams, RuleParams } from '../rules-params';
 import { EventSource, EventTypeName } from '../events';
 
 // ---------- MITEC_V1 helper (used across engine tests later too) ----------
+// Moved to lib/domain/mitec.ts so production code (sandbox needs_state
+// fixtures) can import it without pulling vitest into the route bundle.
+// Re-exported here so every existing test import keeps working.
+export { MITEC_V1 } from '../mitec';
+import { MITEC_V1 } from '../mitec';
 const line = (overrides: Partial<z.infer<typeof LineRequest>> & { id: string }) => ({
   item_ref: null,
   free_text: '',
@@ -20,31 +25,6 @@ const line = (overrides: Partial<z.infer<typeof LineRequest>> & { id: string }) 
   confidence: 0.9,
   origin: 'extracted' as const,
   ...overrides,
-});
-
-export const MITEC_V1 = JobSpec.parse({
-  schema_version: 1,
-  title: 'MITEC dinner, 1,500 pax',
-  event_type: 'corporate dinner',
-  venue: { label: 'MITEC, KL', city: 'KL' },
-  show_dates: ['2026-12-14'],
-  rehearsal_dates: [],
-  pax: 1500,
-  hours_per_day: null,
-  flags: {},
-  client_label: 'Client A',
-  language: 'mixed',
-  field_confidence: { show_dates: 0.95, venue: 0.9, pax: 0.8 },
-  assumptions: [],
-  next_line_seq: 7,
-  lines: [
-    line({ id: 'l1', item_ref: 'SND-LA-PKG', free_text: 'big concert sound', quantity: null }),
-    line({ id: 'l2', item_ref: 'MIC-WL-HH', free_text: '6 wireless handhelds', quantity: 6 }),
-    line({ id: 'l3', item_ref: 'MIC-WL-LAP', free_text: '2 lapel', quantity: 2 }),
-    line({ id: 'l4', item_ref: 'LED-P48', free_text: 'one big LED screen', size: { width_m: 6, height_m: 3.5 } }),
-    line({ id: 'l5', item_ref: 'LX-MH', free_text: 'moving heads around 12', quantity: 12, confidence: 0.8 }),
-    line({ id: 'l6', item_ref: 'LX-FS', free_text: '4 follow spot', quantity: 4 }),
-  ],
 });
 
 // ---------- jobspec ----------
