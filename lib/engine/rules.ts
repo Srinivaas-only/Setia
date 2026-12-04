@@ -254,10 +254,16 @@ export function computeTotals(
     }
     for (const [rate, g] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
       const taxForRate = applyBps(g.taxable, rate);
+      // Spec §5.3 step 12: label per group uses categoryLabels of the group's
+      // categories, in categoryOrder, joined with ' & '.
+      const orderedCats = [...g.categories].sort(
+        (a, b) => (catalogue?.categoryOrder[a] ?? 99) - (catalogue?.categoryOrder[b] ?? 99),
+      );
+      const labelCats = orderedCats.map((c) => catalogue?.categoryLabels[c] ?? c);
       tax_lines.push({
-        label: `SST ${formatBps(rate)} (${[...g.categories].join(' & ')})`,
+        label: `SST ${formatBps(rate)} (${labelCats.join(' & ')})`,
         rate_bps: rate,
-        categories: [...g.categories],
+        categories: orderedCats,
         taxable_sen: g.taxable,
         tax_sen: taxForRate,
       });

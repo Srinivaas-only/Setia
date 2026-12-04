@@ -226,9 +226,10 @@ export function priceQuote(input: {
     lines,
     rules,
     subtotal_sen,
-    discount_total_sen as number,
+    discount_total_sen,
     payments_sen,
     warnings,
+    catalogue,
   );
 
   // ---- Step 16: ordering ----
