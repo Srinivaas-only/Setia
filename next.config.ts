@@ -16,7 +16,10 @@ try {
 const nextConfig: NextConfig = {
   // @react-pdf/renderer is on Next 15's default serverExternalPackages list —
   // it must NOT be bundled. Explicit for clarity (TECH §6.1 note, RESEARCH §5).
-  serverExternalPackages: ['@react-pdf/renderer'],
+  // pdfkit external too: @react-pdf/font eagerly preloads Helvetica, and
+  // pdfkit's dynamic require('./standard-fonts/Helvetica.cjs') cannot be
+  // bundled or traced reliably — external + fully traced is deterministic.
+  serverExternalPackages: ['@react-pdf/renderer', 'pdfkit'],
   // The mock provider reads fixtures/ at runtime (sandbox sample caching,
   // TECH §6.1). __dirname resolves inside .next/server; the fixture files
   // live at the project root and must be traced into the serverless bundle
