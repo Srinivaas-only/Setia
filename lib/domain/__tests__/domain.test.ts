@@ -78,7 +78,7 @@ describe('JobSpec', () => {
   });
 
   it('rejects unknown origin', () => {
-    expect(() => LineRequest.parse(line({ id: 'l1', origin: 'magic' }))).toThrow();
+    expect(() => LineRequest.parse(line({ id: 'l1', origin: 'magic' as unknown as 'extracted' }))).toThrow();
   });
 
   it('rejects wrong schema_version', () => {
