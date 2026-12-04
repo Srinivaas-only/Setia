@@ -69,6 +69,8 @@ describe('parseRMInput (money.ts)', () => {
     expect(parseRMInput('-50')).toBe(null);
     expect(parseRMInput('12.34.56')).toBe(null);
     expect(parseRMInput('RM')).toBe(null);
+    expect(parseRMInput('1e3')).toBe(null);
+    expect(parseRMInput('0x10')).toBe(null);
   });
 });
 
