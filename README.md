@@ -139,7 +139,7 @@ stores nothing. Full note: [`/privasi`](app/privasi/page.tsx) · pass report:
 This repository was built with ILMUcode (ilmu-glm-5.3):
 
 - every commit ends with the trailer `Built-with: ILMUcode (ilmu-glm-5.3)`
-  (80 commits, `git log --grep='Built-with: ILMUcode' | wc -l`);
+  (81 commits, 80 carry the trailer, `git log --grep='Built-with: ILMUcode' | wc -l`);
 - session log: [`docs/ilmucode-log.md`](docs/ilmucode-log.md);
 - ILMU is the AI provider (ASR + LLM + vision) in `lib/ai/ilmu.ts`.
 
