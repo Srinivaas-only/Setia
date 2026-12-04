@@ -146,6 +146,9 @@ export default async function LandingPage(): Promise<React.ReactElement> {
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-center text-sm">
+            <Link href="/privasi" className="underline text-slate-600 hover:text-slate-900">Full privacy note →</Link>
+          </p>
         </div>
       </section>
 
