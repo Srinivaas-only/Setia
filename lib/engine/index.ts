@@ -12,7 +12,7 @@ export { evaluateMargin } from './margin';
 export { applyOps } from './apply-ops';
 export { findAmbiguities, type Ambiguity } from './ambiguities';
 // helpers (money.ts)
-export { roundHalfUp, applyBps, formatRM, formatBps } from './money';
+export { roundHalfUp, applyBps, formatRM, formatBps, parseRMInput } from './money';
 // date helpers
 export { addDays, eachDay, isWeekday, rangeOverlap, dayOfWeek, uniqueSorted } from './dates';
 // types

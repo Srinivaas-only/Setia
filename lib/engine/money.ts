@@ -41,3 +41,19 @@ export function formatBps(bps: number): string {
   if (frac === 0) return `${sign}${whole}%`;
   return `${sign}${whole}.${frac}%`;
 }
+
+/**
+ * Owner-typed RM amount → integer sen, or null when unparseable.
+ * Accepts optional "RM"/"rm" prefix, thousands separators, 0–2 decimals
+ * (a 3rd decimal rounds half-up once). Negative or malformed input is
+ * rejected (payments must be positive; the form validates separately).
+ * Pure: no Date, no randomness, no I/O.
+ */
+export function parseRMInput(text: string): number | null {
+  const t = text.trim().replace(/^[Rr][Mm]\s*/, '').replace(/,/g, '');
+  if (t === '') return null;
+  if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}

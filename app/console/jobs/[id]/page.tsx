@@ -1,0 +1,337 @@
+/**
+ * app/console/jobs/[id]/page.tsx — Job detail (TECH §8.3, B47).
+ * Server component: loads the job, versions, open question, payments and
+ * approval (admin client after assertMember), renders JobHeader, tabs
+ * (Quote default; Brain/Diff/Audit/Gear shells filled by later tasks),
+ * QuoteTable + TotalsBlock and the ActionRail. Mobile-first; the rail sits
+ * below the tabs at 360 px.
+ */
+
+import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { getDict } from '@/lib/i18n';
+import { getAdminClient } from '@/lib/db/admin';
+import { assertMember } from '@/lib/db/auth';
+import { JobHeader } from '@/components/console/JobHeader';
+import { ActionRail } from '@/components/console/ActionRail';
+import { QuoteTable } from '@/components/quote/QuoteTable';
+import { TotalsBlock } from '@/components/quote/TotalsBlock';
+import type { QuoteResult, Tier, JobSpec } from '@/lib/engine/types';
+import { publicEnv } from '@/lib/env';
+
+export const dynamic = 'force-dynamic';
+
+type VersionRow = {
+  id: string;
+  version: number;
+  snapshot: QuoteResult | null;
+  created_at: string;
+};
+
+type QuestionRow = {
+  id: string;
+  prompt: string;
+  options: { id: string; label: string; ops: unknown[] }[] | null;
+};
+
+type PaymentRow = { amount_sen: number; kind: string; received_on: string };
+
+type ApprovalRow = { reply_draft: string | null; quote_version_id: string };
+
+type JobRow = {
+  id: string;
+  workspace_id: string;
+  title: string;
+  status: string;
+  venue_label: string | null;
+  public_token: string | null;
+  spec: JobSpec;
+  approved_version_id: string | null;
+  current_version_id: string | null;
+};
+
+type JobPageData = {
+  job: {
+    id: string;
+    title: string;
+    status: string;
+    venueLabel: string | null;
+    publicToken: string | null;
+    spec: JobSpec;
+    approvedVersionId: string | null;
+    currentVersionId: string | null;
+  };
+  versions: VersionRow[];
+  selected: VersionRow;
+  openQuestion: QuestionRow | null;
+  payments: PaymentRow[];
+  approval: ApprovalRow | null;
+  tiersByCode: Record<string, Tier[]>;
+};
+
+async function loadJobPage(jobId: string, selectedVersionParam: string | null): Promise<JobPageData | null> {
+  const db = getAdminClient();
+
+  const { data: job } = await db
+    .from('jobs')
+    .select('id, workspace_id, title, status, venue_label, public_token, spec, approved_version_id, current_version_id')
+    .eq('id', jobId)
+    .maybeSingle();
+  if (!job) return null;
+  const jobRow = job as JobRow;
+
+  await assertMember(jobRow.workspace_id);
+
+  const { data: versionRows } = await db
+    .from('quote_versions')
+    .select('id, version, snapshot, created_at')
+    .eq('job_id', jobId)
+    .order('version', { ascending: true });
+  const versions = (versionRows ?? []) as VersionRow[];
+
+  const requested = Number(selectedVersionParam);
+  const selected =
+    (Number.isInteger(requested) && requested > 0 ? versions.find((ver) => ver.version === requested) : undefined) ??
+    versions[versions.length - 1] ??
+    { id: '', version: 0, snapshot: null, created_at: '' };
+
+  if (versions.length === 0) {
+    return {
+      job: {
+        id: jobRow.id,
+        title: jobRow.title,
+        status: jobRow.status,
+        venueLabel: jobRow.venue_label,
+        publicToken: jobRow.public_token,
+        spec: jobRow.spec,
+        approvedVersionId: jobRow.approved_version_id,
+        currentVersionId: jobRow.current_version_id,
+      },
+      versions,
+      selected,
+      openQuestion: null,
+      payments: [],
+      approval: null,
+      tiersByCode: {},
+    };
+  }
+
+  const toJob = (row: JobRow): JobPageData['job'] => ({
+    id: row.id,
+    title: row.title,
+    status: row.status,
+    venueLabel: row.venue_label,
+    publicToken: row.public_token,
+    spec: row.spec,
+    approvedVersionId: row.approved_version_id,
+    currentVersionId: row.current_version_id,
+  });
+
+  const { data: openQ } = await db
+    .from('questions')
+    .select('id, prompt, options')
+    .eq('job_id', jobId)
+    .eq('status', 'open')
+    .maybeSingle();
+
+  const { data: paymentRows } = await db
+    .from('payments')
+    .select('amount_sen, kind, received_on')
+    .eq('job_id', jobId)
+    .order('received_on', { ascending: true });
+  const payments = (paymentRows ?? []) as PaymentRow[];
+
+  const { data: approvalRows } = await db
+    .from('approvals')
+    .select('reply_draft, quote_version_id')
+    .eq('quote_version_id', selected.id);
+  const approval = ((approvalRows ?? []) as ApprovalRow[]).find((a) => a.quote_version_id === selected.id) ?? null;
+
+  // tiers for WhyPopover: from the snapshot's item codes via rate_item_tiers
+  const itemCodes = new Set<string>();
+  for (const l of (selected.snapshot?.lines ?? []) as QuoteResult['lines']) {
+    if (l.item_code) itemCodes.add(l.item_code);
+  }
+  const tiersByCode: Record<string, Tier[]> = {};
+  if (itemCodes.size > 0) {
+    const { data: tierRows } = await db
+      .from('rate_item_tiers')
+      .select('rate_item_code, tier_label, min_value, max_value, rate_sen, cost_sen')
+      .in('rate_item_code', Array.from(itemCodes));
+    for (const t of (tierRows ?? []) as {
+      rate_item_code: string;
+      tier_label: string;
+      min_value: number;
+      max_value: number | null;
+      rate_sen: number;
+      cost_sen: number | null;
+    }[]) {
+      const list = tiersByCode[t.rate_item_code] ?? [];
+      list.push({
+        label: t.tier_label,
+        min: t.min_value,
+        max: t.max_value,
+        rate_sen: Number(t.rate_sen),
+        cost_sen: t.cost_sen === null ? null : Number(t.cost_sen),
+      });
+      tiersByCode[t.rate_item_code] = list;
+    }
+  }
+
+  return {
+    job: toJob(jobRow),
+    versions,
+    selected,
+    openQuestion: (openQ ?? null) as QuestionRow | null,
+    payments,
+    approval,
+    tiersByCode,
+  };
+}
+
+const TABS = ['quote', 'brain', 'diff', 'audit', 'gear'] as const;
+type Tab = (typeof TABS)[number];
+
+export default async function JobPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ v?: string; tab?: string }>;
+}): Promise<React.ReactElement> {
+  const { id } = await params;
+  const { v, tab } = await searchParams;
+  const t = await getDict();
+
+  const cookieStore = await cookies();
+  const lang: 'en' | 'ms' = cookieStore.get('lang')?.value === 'ms' ? 'ms' : 'en';
+
+  const loaded = await loadJobPage(id, v ?? null);
+  if (!loaded) notFound();
+
+  const { job, versions, selected, openQuestion, payments, approval, tiersByCode } = loaded;
+  const snapshot = selected.snapshot;
+  const isCurrent = selected.id === job.currentVersionId;
+  const activeTab: Tab = TABS.includes(tab as Tab) ? (tab as Tab) : 'quote';
+
+  const tabHref = (key: Tab): string =>
+    `/console/jobs/${job.id}?v=${selected.version || 1}${key !== 'quote' ? `&tab=${key}` : ''}`;
+
+  return (
+    <div>
+      <JobHeader
+        job={{
+          title: job.title,
+          status: job.status,
+          showDates: job.spec.show_dates ?? [],
+          rehearsalDates: job.spec.rehearsal_dates ?? [],
+          venueLabel: job.venueLabel ?? job.spec.venue?.label ?? null,
+          pax: job.spec.pax ?? null,
+          clientLabel: job.spec.client_label ?? null,
+          hasClash: snapshot?.capacity?.has_clash ?? false,
+        }}
+        versions={versions.map((ver) => ({ version: ver.version, approved: ver.id === job.approvedVersionId }))}
+        selectedVersion={selected.version || 1}
+        onSelectVersion={(ver) => ver}
+        strings={{ ...t.job.header, status: t.job.status }}
+      />
+
+      {!isCurrent && versions.length > 1 ? (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{t.job.quote.stale}</div>
+      ) : null}
+
+      {/* Tabs */}
+      <div className="mb-4 flex gap-2 overflow-x-auto">
+        {TABS.map((key) => (
+          <Link
+            key={key}
+            href={tabHref(key)}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${
+              activeTab === key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {t.job.tabs[key]}
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0">
+          {activeTab === 'quote' ? (
+            snapshot ? (
+              <div className="space-y-4">
+                <QuoteTable
+                  lines={snapshot.lines}
+                  unpriced={snapshot.unpriced}
+                  tiersByCode={tiersByCode}
+                  strings={{
+                    ...t.job.quote,
+                    categoryLabel: (c) => (t.job.quote.category as Record<string, string>)[c] ?? c,
+                  }}
+                />
+                <TotalsBlock totals={snapshot.totals} strings={t.common} />
+              </div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">{t.job.quote.noLines}</p>
+            )
+          ) : null}
+
+          {activeTab === 'brain' ? <ShellCard label={`${t.job.tabs.brain} — B48/B49`} /> : null}
+          {activeTab === 'diff' ? <ShellCard label={`${t.job.tabs.diff} — B55`} /> : null}
+          {activeTab === 'audit' ? <ShellCard label={`${t.job.tabs.audit} — B77`} /> : null}
+          {activeTab === 'gear' ? <ShellCard label={`${t.job.tabs.gear} — B56`} /> : null}
+        </div>
+
+        <aside>
+          <ActionRail
+            jobId={job.id}
+            versionId={isCurrent && selected.id ? selected.id : null}
+            version={selected.version || 1}
+            canApprove={snapshot?.can_approve ?? false}
+            unpricedCount={snapshot?.unpriced.length ?? 0}
+            hasOpenQuestion={openQuestion !== null}
+            warnings={snapshot?.warnings ?? []}
+            openQuestion={
+              openQuestion
+                ? {
+                    id: openQuestion.id,
+                    code: '',
+                    question: openQuestion.prompt,
+                    options: (openQuestion.options ?? []).map((o) => ({ id: o.id, label: o.label })),
+                  }
+                : null
+            }
+            lang={lang}
+            approval={
+              approval
+                ? {
+                    replyDraft: approval.reply_draft ?? '',
+                    pdfUrl: `/api/quotes/${selected.id}/pdf`,
+                    publicUrl: job.publicToken ? `${publicEnv().NEXT_PUBLIC_APP_URL}/q/${job.publicToken}` : null,
+                  }
+                : null
+            }
+            payments={payments}
+            totals={{
+              depositRequiredSen: Number(snapshot?.totals.deposit_required_sen ?? 0),
+              amountPaidSen: Number(snapshot?.totals.amount_paid_sen ?? 0),
+              balanceDueSen: Number(snapshot?.totals.balance_due_sen ?? 0),
+              depositOutstandingSen: Number(snapshot?.totals.deposit_outstanding_sen ?? 0),
+            }}
+            strings={{
+              question: t.job.question,
+              action: t.job.action,
+              common: { copy: t.common.copy, copied: t.common.copied, retry: t.common.retry },
+            }}
+            stringsPayments={{ ...t.job.payments, paid: t.common.paid }}
+          />
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function ShellCard({ label }: { label: string }): React.ReactElement {
+  return <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">{label}</div>;
+}

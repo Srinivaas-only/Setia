@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { roundHalfUp, applyBps, formatRM, formatBps } from '../money';
+import { roundHalfUp, applyBps, formatRM, formatBps, parseRMInput } from '../money';
 import { addDays, eachDay, isWeekday, rangeOverlap } from '../dates';
 
 // T15 — rounding (TECH §5.10)
@@ -41,6 +41,34 @@ describe('T15 — money rounding (money.ts)', () => {
 
   it('applyBps with bps 0 is 0 and preserves sign', () => {
     expect(applyBps(999, 0)).toBe(0);
+  });
+});
+
+// parseRMInput — owner-typed RM text → integer sen (B47 PaymentsCard form).
+// parseRM in lib/ai is server-import-only (papaparse); the console form needs
+// the same conversion client-side, so money.ts owns it.
+describe('parseRMInput (money.ts)', () => {
+  it('accepts plain ringgit with separators', () => {
+    expect(parseRMInput('22500')).toBe(2250000);
+    expect(parseRMInput('22,500')).toBe(2250000);
+    expect(parseRMInput('1,234.50')).toBe(123450);
+    expect(parseRMInput('RM22,500')).toBe(2250000);
+    expect(parseRMInput('rm 9.90')).toBe(990);
+  });
+
+  it('rounds half-up to sen exactly once', () => {
+    expect(parseRMInput('0.005')).toBe(1);
+    expect(parseRMInput('0.015')).toBe(2);
+    expect(parseRMInput('10.999')).toBe(1100);
+  });
+
+  it('rejects junk, negatives and empty', () => {
+    expect(parseRMInput('')).toBe(null);
+    expect(parseRMInput('  ')).toBe(null);
+    expect(parseRMInput('abc')).toBe(null);
+    expect(parseRMInput('-50')).toBe(null);
+    expect(parseRMInput('12.34.56')).toBe(null);
+    expect(parseRMInput('RM')).toBe(null);
   });
 });
 
