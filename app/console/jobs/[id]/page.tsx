@@ -18,6 +18,8 @@ import { ActionRail } from '@/components/console/ActionRail';
 import { QuoteTable } from '@/components/quote/QuoteTable';
 import { TotalsBlock } from '@/components/quote/TotalsBlock';
 import { BrainView } from '@/components/brain/BrainView';
+import { DiffView } from '@/components/diff/DiffView';
+import { diffQuotes, type QuoteDiff } from '@/lib/engine/diff';
 import type { QuoteResult, Tier, JobSpec } from '@/lib/engine/types';
 import { publicEnv } from '@/lib/env';
 
@@ -249,6 +251,17 @@ export default async function JobPage({
   const brainEvents =
     activeTabParam === 'brain' && loaded.versions.length > 0 ? await loadBrainReplay(id, loaded.selected) : [];
 
+  // Diff tab: engine diffQuotes between the two versions around the
+  // selected one (or ?from=&to= explicit) (B55)
+  let diffData: { diff: QuoteDiff; from: VersionRow; to: VersionRow } | null = null;
+  if (activeTabParam === 'diff' && loaded.versions.length > 1) {
+    const to = loaded.selected;
+    const from = loaded.versions.filter((ver) => ver.version < to.version).pop() ?? loaded.versions[0]!;
+    if (from.snapshot && to.snapshot) {
+      diffData = { diff: diffQuotes(from.snapshot, to.snapshot), from, to };
+    }
+  }
+
   const { job, versions, selected, openQuestion, payments, approval, tiersByCode } = loaded;
   const snapshot = selected.snapshot;
   const isCurrent = selected.id === job.currentVersionId;
@@ -343,7 +356,33 @@ export default async function JobPage({
               <ShellCard label={t.job.tabs.brain} />
             )
           ) : null}
-          {activeTab === 'diff' ? <ShellCard label={`${t.job.tabs.diff} — B55`} /> : null}
+          {activeTab === 'diff' ? (
+            diffData ? (
+              <DiffView
+                diff={diffData.diff}
+                fromVersion={diffData.from.version}
+                toVersion={diffData.to.version}
+                fromLabel={diffData.from.id === job.approvedVersionId ? t.job.version.approved : ''}
+                toLabel={diffData.to.id === job.currentVersionId ? t.job.tabs.quote : ''}
+                beforeSpec={job.spec}
+                afterSpec={job.spec}
+                strings={{
+                  lines: t.job.tabs.diff,
+                  totals: t.common.total,
+                  dates: t.job.header.show,
+                  gear: t.job.tabs.gear,
+                  crew: t.job.quote.category.crew,
+                  show: t.job.header.show,
+                  rehearsal: t.job.header.rehearsal,
+                  unchanged: '—',
+                  personDays: 'pd',
+                  newClashes: t.job.header.clashBadge,
+                }}
+              />
+            ) : (
+              <ShellCard label={t.job.tabs.diff} />
+            )
+          ) : null}
           {activeTab === 'audit' ? <ShellCard label={`${t.job.tabs.audit} — B77`} /> : null}
           {activeTab === 'gear' ? <ShellCard label={`${t.job.tabs.gear} — B56`} /> : null}
         </div>
