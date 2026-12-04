@@ -268,6 +268,32 @@ export const en = {
     noItems: 'No items found in the file.',
     error: 'Import failed. Check the file and try again.',
   },
+  landing: {
+    heroTagline: 'You run the show. Setia runs the paperwork.',
+    heroCtaCuba: 'Cuba Setia',
+    heroCtaBukti: 'Lihat bukti',
+    painTitle: 'The paperwork tax on Malaysian show crews',
+    pain: {
+      manglish: { title: 'Manglish → spec', body: '"Eh bro, 1,500 pax at MITEC, big concert sound la, 12 moving heads…" becomes a priced, grouped quote — not a guessing game.' },
+      clash: { title: 'Clash → sub-rental', body: 'When gear is double-booked, Setia catches it before you promise the client — and drafts the sub-rental request.' },
+      change: { title: 'Change → diff', body: '"Tambah 2 hari rehearsal" produces a v2 quote with a red/green diff and the new balance due.' },
+      chats: { title: 'Chats → audit', body: 'Every voice note, question, approval and payment lands in one append-only trail — disputes end in seconds.' },
+    },
+    howTitle: 'How it works',
+    howSteps: ['Forward the client\'s voice note', 'Watch Setia transcribe + extract', 'Answer one question if anything is unclear', 'Approve the priced quote', 'Send the reply, PDF and client page'],
+    aiVsCodeTitle: 'The AI understands. The code calculates.',
+    aiColumn: { title: 'ILMU understands', points: ['Manglish, BM and English voice notes', 'Slang, fillers, vague sizes', 'What the client actually asked for'] },
+    codeColumn: { title: 'Code calculates', points: ['Every price, tax and deposit', 'Tiers, multi-day, rehearsal rules', 'Deterministic, same answer every time'] },
+    oneEngineTitle: 'One engine, any trade',
+    oneEngineBody: 'The same receipt engine prices an AV show and a catering kenduri. Company switcher: see both.',
+    oneEngineAv: 'Demo AV Co — MITEC dinner',
+    oneEngineDapur: 'Demo Dapur — Kenduri, 300 tetamu',
+    privacyTitle: 'Privacy first',
+    privacyPoints: ['Setia never messages your client', 'Audio is deleted right after transcription', 'No IC numbers, phone numbers or bank details stored', 'Nothing you record in the demo is stored'],
+    footerGithub: 'GitHub',
+    footerVideo: 'Video',
+    footerBuiltWith: 'Built with ILMU',
+  },
 };
 
 export type Dict = typeof en;
