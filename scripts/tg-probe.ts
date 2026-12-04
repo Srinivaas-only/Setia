@@ -80,3 +80,5 @@ main().catch((err: unknown) => {
   console.error('[tg-probe] FAILED:', err);
   process.exit(1);
 });
+
+export {};
