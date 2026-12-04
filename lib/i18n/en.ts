@@ -160,6 +160,27 @@ export const en = {
     empty: 'Send a sample note, record, or type to start.',
     sessionExpired: 'Session expired — reloading.',
   },
+  bukti: {
+    header: 'Real usage by Team Sound & Light (with consent)',
+    quotesGenerated: 'Quotes generated',
+    quotesApproved: 'Quotes approved',
+    changeOrders: 'Change orders',
+    questionsAsked: 'Clarifying questions',
+    clashes: 'Clashes & sub-rental alerts',
+    totalQuoted: 'Total RM quoted',
+    medianTitle: 'Voice note → approved quote',
+    medianMinutes: 'min (median)',
+    baseline: 'Usual manual process',
+    vsBaseline: 'vs baseline',
+    accuracy: 'Extraction accuracy',
+    fieldsMarked: 'fields marked',
+    activity: 'Last 14 days',
+    footSource: 'Real TSL usage only. Judge sandbox runs ({n}) are excluded. Client names and numbers are anonymised.',
+    revoiced: '{n} notes were re-voiced by the team with consent and are shown separately from headline numbers.',
+    lastUpdated: 'Last updated {time}.',
+    empty: 'Live from 5 Dec 2026',
+    notConfigured: 'Live numbers appear once TSL starts using Setia.',
+  },
 };
 
 export type Dict = typeof en;
