@@ -118,10 +118,20 @@ function semanticFix(
       // UNKNOWN_ITEM: set null; the deterministic ambiguity detector asks.
       return { ...line, item_ref: null, confidence: Math.min(line.confidence, 0.55) };
     }
-    // prematch says code X with score 1.0 but LLM chose Y → keep LLM choice,
-    // lower confidence to 0.55 (asks) — TECH §6.4 confidence handling.
-    const strong = prematches.find((p) => p.score === 1.0);
-    if (strong && line.item_ref !== null && line.item_ref !== strong.code) {
+    // prematch says code X with score 1.0 for THIS LINE's phrase but the
+    // LLM chose Y → keep the LLM choice, lower confidence to 0.55 (asks)
+    // — TECH §6.4 confidence handling. The match must be against the
+    // line's own text: a 1.0 prematch elsewhere in the transcript must
+    // NOT demote unrelated lines.
+    const normText = line.free_text.toLowerCase().replace(/\s+/g, ' ').trim();
+    const strongForLine = prematches.find(
+      (p) =>
+        p.score === 1.0 &&
+        line.item_ref !== p.code &&
+        normText.length > 0 &&
+        (p.phrase.toLowerCase().includes(normText) || normText.includes(p.phrase.toLowerCase())),
+    );
+    if (strongForLine) {
       return { ...line, confidence: Math.min(line.confidence, 0.55) };
     }
     return line;

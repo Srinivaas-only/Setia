@@ -84,7 +84,10 @@ const OpenQuestionShape = z.object({
   id: z.string(),
   code: z.string(),
   question: z.string(),
-  options: z.array(z.object({ id: z.string(), label: z.string() })).min(2).max(4),
+  // ops are carried opaquely and re-validated by the ChangeOp schema when
+  // the answer flow applies them (Zod strips unknown keys, so they must be
+  // declared here to survive the state-token round-trip)
+  options: z.array(z.object({ id: z.string(), label: z.string(), ops: z.array(z.any()).optional() })).min(2).max(4),
 });
 
 export type SandboxState = {

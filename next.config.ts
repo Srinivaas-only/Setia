@@ -26,9 +26,15 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               `default-src 'self'`,
+              // Next.js hydration data scripts are inline; without
+              // 'unsafe-inline' no client component hydrates (caught by
+              // the B64 e2e suite). Spec §11.1 leaves script-src unset —
+              // falling back to default-src broke every interactive page.
+              `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
               `img-src 'self' data: blob: ${supabaseUrl}`,
               `media-src 'self' blob:`,
               `connect-src 'self' ${supabaseUrl} wss://${supabaseHost}`,
+              `style-src 'self' 'unsafe-inline'`,
               `frame-ancestors 'none'`,
             ].join('; '),
           },

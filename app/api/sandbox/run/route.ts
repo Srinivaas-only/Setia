@@ -22,6 +22,7 @@ import { runPipelineCore } from '@/lib/pipeline/run';
 import { changeFlow } from '@/lib/pipeline/change';
 import { priceQuote } from '@/lib/engine/pricing';
 import { findAmbiguities } from '@/lib/engine/ambiguities';
+import { checkCapacity } from '@/lib/engine/capacity';
 import { askQuestion } from '@/lib/ai/question';
 import { getLLM } from '@/lib/ai/provider';
 import { mockProvider } from '@/lib/ai/mock';
@@ -156,6 +157,15 @@ export async function POST(request: Request): Promise<Response> {
         );
         if (result.ok) {
           const priced = priceQuote({ spec: result.spec, catalogue: ctx.catalogue, rules: ctx.rules, payments_sen: state.payments_sen });
+          // change runs also stream a capacity report (s7's T10 clash
+          // "only 4 are free" surfaces here, same as the new-job path)
+          const report = checkCapacity({
+            result: priced,
+            catalogue: ctx.catalogue,
+            inventory: ctx.inventory,
+            allocations: ctx.allocations,
+          });
+          collecting({ type: 'capacity.result', at: new Date().toISOString(), report });
           nextState = {
             company: body.company,
             spec: result.spec,
@@ -167,7 +177,12 @@ export async function POST(request: Request): Promise<Response> {
           yield { type: 'run.error', at: new Date().toISOString(), code: 'CHANGE_FAILED', message: result.detail, message_ms: 'Perubahan gagal diproses.', retryable: true };
         }
       } else if (transcript) {
-        // NEW JOB run — samples: mock; custom: live ILMU; engine LIVE on demo data
+        // NEW JOB run — samples: mock; custom: live ILMU; engine LIVE on demo data.
+        // The core hands the REAL extracted spec + priced result back via
+        // setRunStatus (the DB adapter uses the same hook); the state token
+        // then carries exact data instead of a lossy chip reconstruction.
+        let runSpec: JobSpec | null = null;
+        let runResult: ReturnType<typeof priceQuote> | null = null;
         await runPipelineCore(
           {
             runId: `sbx-${randomUUID()}`,
@@ -187,6 +202,12 @@ export async function POST(request: Request): Promise<Response> {
             hooks: {
               paymentsFor: () => state?.payments_sen ?? [],
               nextQuestionId: () => `sbx-q-${randomUUID()}`,
+              setRunStatus: (_status, payload) => {
+                if (!payload) return;
+                const p = payload as { spec?: JobSpec; result?: ReturnType<typeof priceQuote> };
+                if (p.spec) runSpec = JobSpecSchema.parse(p.spec);
+                if (p.result) runResult = p.result;
+              },
             },
           },
           collecting,
@@ -195,33 +216,44 @@ export async function POST(request: Request): Promise<Response> {
         // derive the next sandbox state from the run
         const question = buffer.find((e): e is Extract<PipelineEvent, { type: 'question' }> => e.type === 'question');
         const draft = buffer.find((e): e is Extract<PipelineEvent, { type: 'draft.ready' }> => e.type === 'draft.ready');
-        const totals = buffer.find((e): e is Extract<PipelineEvent, { type: 'price.totals' }> => e.type === 'price.totals');
+        const effectiveSpec = runSpec ?? deriveSpecFromEvents(buffer);
         if (question) {
-          // provisional spec + question: replayable answer flow continues
+          // Question DTO options carry no ops — re-derive them from the SAME
+          // deterministic ambiguity finder that produced the question, so the
+          // /answer flow can apply the chosen option (preset + size).
+          const cfg = VerticalConfig.parse(ctx.config);
+          const pre = prematch(transcript, ctx.catalogue, ctx.extraction_hints);
+          const ambiguities = findAmbiguities(effectiveSpec, ctx.catalogue, cfg, pre);
+          const blocking = ambiguities.find((a) => a.code === question.question.code);
+          const optionOps = (o: { id: string }): unknown[] => {
+            const match = blocking?.candidate_options.find((co) => co.id === o.id);
+            return match?.ops ?? [];
+          };
           nextState = {
             company: body.company,
-            spec: JobSpecSchema.parse(((question as { question: { spec?: JobSpec } }).question as { spec?: JobSpec }).spec ?? deriveSpecFromEvents(buffer)),
+            spec: effectiveSpec,
             versions: state?.versions ?? [],
             open_question: {
               id: question.question.id,
               code: question.question.code,
               question: question.question.question,
-              options: question.question.options.map((o) => ({ id: o.id, label: o.label })),
+              options: question.question.options.map((o) => ({ id: o.id, label: o.label, ops: optionOps(o) })),
             },
             payments_sen: state?.payments_sen ?? [],
           };
           void draft;
-          void totals;
-        } else if (draft && totals) {
-          // full priced version without a question — reconstruct the spec
-          // from the extract chips is lossy; the pipeline core keeps the spec
-          // in the run payload. For the sandbox we re-derive via the question
-          // path when present; otherwise emit state only when we can.
+        } else if (draft && (runResult ?? effectiveSpec)) {
+          // full priced version without a question — runResult from the
+          // core when the status hook captured it, else re-priced from the
+          // real extracted spec.
           nextState = {
             company: body.company,
-            spec: deriveSpecFromEvents(buffer),
+            spec: effectiveSpec,
             versions: [
-              { version: 1, snapshot: priceQuote({ spec: deriveSpecFromEvents(buffer), catalogue: ctx.catalogue, rules: ctx.rules, payments_sen: state?.payments_sen ?? [] }) },
+              {
+                version: 1,
+                snapshot: runResult ?? priceQuote({ spec: effectiveSpec, catalogue: ctx.catalogue, rules: ctx.rules, payments_sen: state?.payments_sen ?? [] }),
+              },
             ],
             open_question: null,
             payments_sen: state?.payments_sen ?? [],
