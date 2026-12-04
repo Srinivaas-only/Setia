@@ -1,0 +1,18 @@
+{
+  "origin": "synthetic",
+  "workspace": "demo-av",
+  "message_date": "2026-12-04",
+  "transcript": "Salam bos, saya dari agensi. Kami ada majlis makan malam korporat di Hotel Majestic KL, 9 Januari, lebih kurang 400 orang. Perlukan sistem bunyi, empat mic wireless, dua mic kolar, projektor dengan skrin, dan lampu wash warna biru korporat. Boleh bagi sebut harga?",
+  "expected": {
+    "show_dates": ["2027-01-09"],
+    "pax": 400,
+    "lines": [
+      { "item_ref": "SND-LA-PKG" },
+      { "item_ref": "MIC-WL-HH", "quantity": 4 },
+      { "item_ref": "MIC-WL-LAP", "quantity": 2 },
+      { "item_ref": "VID-PROJ" },
+      { "item_ref": "LX-WASH" }
+    ]
+  },
+  "language_mix": "ms"
+}

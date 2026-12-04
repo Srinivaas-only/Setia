@@ -1,0 +1,16 @@
+{
+  "origin": "synthetic",
+  "workspace": "demo-dapur",
+  "message_date": "2026-12-04",
+  "transcript": "Assalamualaikum kak, saya nak tempah katering untuk kenduri kahwin anak saya di Shah Alam, 26 Disember hari Sabtu. Dalam 300 orang. Nak nasi minyak ayam masak merah, air sirap, dengan khemah sekali. Berapa ya kak?",
+  "expected": {
+    "show_dates": ["2026-12-26"],
+    "pax": 300,
+    "lines": [
+      { "item_ref": "DP-NM-A" },
+      { "item_ref": "DP-AIR" },
+      { "item_ref": "DP-KHEMAH" }
+    ]
+  },
+  "language_mix": "ms"
+}

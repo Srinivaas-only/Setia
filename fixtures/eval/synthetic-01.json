@@ -1,0 +1,20 @@
+{
+  "origin": "synthetic",
+  "workspace": "demo-av",
+  "message_date": "2026-12-04",
+  "transcript": "Eh bro, for the dinner at MITEC on 14th Dec, around 1,500 pax, client wants that big concert sound, maybe 6 wireless handhelds, 2 lapel, and one big LED screen behind the stage for the gimmick. Lighting also need la, moving heads around 12, and 4 follow spot for the walk-in. Can quote me by tonight ah?",
+  "expected": {
+    "show_dates": ["2026-12-14"],
+    "venue": { "label": "MITEC, KL" },
+    "pax": 1500,
+    "lines": [
+      { "item_ref": "SND-LA-PKG" },
+      { "item_ref": "MIC-WL-HH", "quantity": 6 },
+      { "item_ref": "MIC-WL-LAP", "quantity": 2 },
+      { "item_ref": "LED-P48" },
+      { "item_ref": "LX-MH", "quantity": 12 },
+      { "item_ref": "LX-FS", "quantity": 4 }
+    ]
+  },
+  "language_mix": "mixed"
+}

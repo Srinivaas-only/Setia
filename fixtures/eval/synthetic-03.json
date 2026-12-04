@@ -1,0 +1,15 @@
+{
+  "origin": "synthetic",
+  "workspace": "demo-av",
+  "message_date": "2026-12-04",
+  "transcript": "Bro, nak LED besar for product launch at Sunway Pyramid Convention Centre next Saturday. Big big one ah, client nak wow. Sound simple je, MC with two mic.",
+  "expected": {
+    "show_dates": ["2026-12-12"],
+    "lines": [
+      { "item_ref": "LED-P48" },
+      { "item_ref": "SND-SPK-PKG" },
+      { "item_ref": "MIC-WL-HH", "quantity": 2 }
+    ]
+  },
+  "language_mix": "mixed"
+}
