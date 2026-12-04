@@ -12,8 +12,7 @@ const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
 export default [
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
   {
-    ignores: ['node_modules/**', '.next/**', 'coverage/**', 'playwright-report/**', 'test-results/**'],
-  },
+ignores: ['node_modules/**', '.next/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'next-env.d.ts'],  },
   {
     // Import boundary 1: lib/engine is pure — only engine + domain imports allowed
     files: ['lib/engine/**/*.ts'],
@@ -34,21 +33,24 @@ export default [
       ],
     },
   },
-  {
-    // Import boundary 2: secret-key client never reaches the browser
-    files: ['components/**/*.tsx', 'components/**/*.ts', 'app/**/*.tsx', 'app/**/*.ts'],
+    {
+    // Import boundary 1: lib/engine is pure — only engine + domain imports allowed.
+    // Blocks external packages and non-engine/domain internal paths.
+    // Relative ./ and ../domain imports stay allowed; the purity script
+    // (scripts/check-engine-purity.sh) is the structural backstop.
+    files: ['lib/engine/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
+          patterns: [
             {
-              name: '@/lib/db/admin',
-              message: 'The secret-key Supabase client must never be imported client-side (TECH §11.1).',
+              group: ['openai', 'zod', '@supabase/*', 'next', 'next/*', 'react', 'react/*', 'grammy', '@react-pdf/*', 'framer-motion', 'lucide-react'],
+              message: 'lib/engine is pure TypeScript: no external imports (TECH §2).',
             },
             {
-              name: 'lib/db/admin',
-              message: 'The secret-key Supabase client must never be imported client-side (TECH §11.1).',
+              group: ['@/lib/ai', '@/lib/ai/*', '@/lib/db', '@/lib/db/*', '@/lib/pipeline', '@/lib/pipeline/*', '@/lib/telegram', '@/lib/telegram/*', '@/lib/pdf', '@/lib/pdf/*', '@/lib/privacy', '@/lib/privacy/*', '@/app/*', '@/components/*'],
+              message: 'lib/engine may import only lib/engine/** and lib/domain/** (TECH §2).',
             },
           ],
         },

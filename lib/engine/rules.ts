@@ -233,7 +233,7 @@ export function computeTotals(
   catalogue?: Catalogue,
 ): QuoteTotals {
   // ---- Step 12: SST grouped by rate, rounded once per rate group ----
-  let tax_lines: QuoteTotals['tax_lines'] = [];
+  const tax_lines: QuoteTotals['tax_lines'] = [];
   let taxable_sen = 0;
   let tax_sen = 0;
 

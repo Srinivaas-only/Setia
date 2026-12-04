@@ -56,3 +56,4 @@ supabase/.temp/
 # playwright
 test-results/
 playwright-report/
+next-env.d.ts

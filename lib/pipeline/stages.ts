@@ -71,8 +71,8 @@ export async function asrStage(
   deleteAudio: () => Promise<void> | void,
 ): Promise<{ transcript: string; spans: { start: number; end: number; lang: 'ms' | 'en' }[]; language: 'ms' | 'en' | 'mixed'; ms: number }> {
   const t0 = Date.now();
-  let audio = input.audio;
-  let mime = input.audio_mime ?? 'audio/ogg';
+  const audio = input.audio;
+  const mime = input.audio_mime ?? 'audio/ogg';
   let peaks: number[] = [];
   let durationS = 0;
 

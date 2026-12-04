@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     const fx = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as EvalFixture;
     const mix = fx.language_mix ?? 'unknown';
     const origin = fx.origin ?? 'synthetic';
-    let failed: string[] = [];
+    const failed: string[] = [];
 
     const res = await extractJobSpec(fx.transcript, envFor(fx), provider);
     if (!res.ok) {
