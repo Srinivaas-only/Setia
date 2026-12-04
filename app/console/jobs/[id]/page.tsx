@@ -24,6 +24,8 @@ import { CapacityCard } from '@/components/console/CapacityCard';
 import { diffQuotes, type QuoteDiff } from '@/lib/engine/diff';
 import type { QuoteResult, Tier, JobSpec } from '@/lib/engine/types';
 import { publicEnv } from '@/lib/env';
+import { AuditTimeline } from '@/components/console/AuditTimeline';
+import { listJobEvents, jobAuditTimeline } from '@/lib/db/queries/audit';
 
 export const dynamic = 'force-dynamic';
 
@@ -264,6 +266,10 @@ export default async function JobPage({
     }
   }
 
+  // Audit tab: the job's event timeline (B77)
+  const auditNodes =
+    activeTabParam === 'audit' ? jobAuditTimeline(await listJobEvents(id), t.auditTimeline) : [];
+
   const { job, versions, selected, openQuestion, payments, approval, tiersByCode } = loaded;
   const snapshot = selected.snapshot;
   const isCurrent = selected.id === job.currentVersionId;
@@ -387,7 +393,12 @@ export default async function JobPage({
               <ShellCard label={t.job.tabs.diff} />
             )
           ) : null}
-          {activeTab === 'audit' ? <ShellCard label={`${t.job.tabs.audit} — B77`} /> : null}
+          {activeTab === 'audit' ? (
+            <section className="rounded-xl border border-slate-200 bg-white p-4">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.job.tabs.audit}</h3>
+              <AuditTimeline nodes={auditNodes} strings={t.auditTimeline} />
+            </section>
+          ) : null}
           {activeTab === 'gear' ? (
             snapshot ? (
               <div className="space-y-4">
