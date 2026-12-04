@@ -35,6 +35,9 @@ importers:
       openai:
         specifier: ^5.13.0
         version: 5.23.2(zod@4.6.7)
+      pdfkit:
+        specifier: 0.21.0
+        version: 0.21.0
       react:
         specifier: ^19.2.0
         version: 19.3.1

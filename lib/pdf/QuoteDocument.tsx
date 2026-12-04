@@ -29,8 +29,18 @@ function loadInterTtf(filename: string): string | null {
     const candidates = [
       path.resolve(__dirname, '../../node_modules/inter-font/ttf', filename), // dev/vitest (lib/pdf at repo root)
       path.resolve(process.cwd(), 'node_modules/inter-font/ttf', filename), // serverless (traced to cwd)
-      path.resolve(__dirname, 'ttf', filename), // bundled fallback
     ];
+    // pnpm serverless layout: traced files land at node_modules/.pnpm/inter-font@x/node_modules/…
+    const pnpmRoot = path.join(process.cwd(), 'node_modules', '.pnpm');
+    try {
+      for (const d of fs.readdirSync(pnpmRoot)) {
+        if (d.startsWith('inter-font@')) {
+          candidates.push(path.join(pnpmRoot, d, 'node_modules', 'inter-font', 'ttf', filename));
+        }
+      }
+    } catch {
+      // no .pnpm dir — fine
+    }
     for (const c of candidates) {
       if (fs.existsSync(c)) {
         return fs.readFileSync(c).toString('base64');
@@ -54,6 +64,21 @@ if (interRegular && interBoldTtf) {
     ],
   });
 } else {
+  // Helvetica fallback. Bundled pdfkit cannot load its standard fonts from
+  // disk ("Cannot load the standard font \"Helvetica\"…") — register the
+  // font data modules directly via pdfkit's registerStdFonts so the
+  // fallback works in a serverless bundle too.
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const pdfkit = require('pdfkit') as { registerStdFonts: (...fonts: unknown[]) => void };
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const helv = require('pdfkit/standard-fonts/Helvetica') as unknown;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const helvBold = require('pdfkit/standard-fonts/HelveticaBold') as unknown;
+    pdfkit.registerStdFonts(helv, helvBold);
+  } catch {
+    // best effort — if this fails the fallback may not work in serverless
+  }
   Font.register({ family: 'Inter', fonts: [{ src: 'Helvetica' }, { src: 'Helvetica-Bold', fontWeight: 700 }] });
 }
 
