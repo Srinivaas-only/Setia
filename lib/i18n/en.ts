@@ -181,6 +181,27 @@ export const en = {
     empty: 'Live from 5 Dec 2026',
     notConfigured: 'Live numbers appear once TSL starts using Setia.',
   },
+  quotePage: {
+    quotation: 'QUOTATION',
+    eventSummary: 'Event',
+    dates: 'Dates',
+    venue: 'Venue',
+    pax: 'Pax',
+    howPriced: 'How this is priced',
+    assumptions: 'Assumptions',
+    terms: 'Terms',
+    paymentSeparately: 'Payment details will be sent separately.',
+    accept: 'Accept quotation',
+    accepting: 'Sending…',
+    acceptedOn: 'Accepted on',
+    superseded: 'A newer quotation was issued.',
+    viewLatest: 'View the latest version',
+    notFound: 'This link is not valid.',
+    download: 'Download PDF',
+    poweredBy: 'Powered by Setia',
+    demoNote: 'Demo data — prices are illustrative.',
+    balanceDue: 'Balance due before load-out',
+  },
 };
 
 export type Dict = typeof en;

@@ -53,3 +53,8 @@ export async function sandboxCacheAllowed(ip: string): Promise<boolean> {
   const env = serverEnv();
   return hit(`${ipKey(ip, env.IP_HASH_SALT)}:cache`, 60, 60);
 }
+
+/** Public quote accept: `q:{token}` 10/h (TECH §11.4). */
+export async function quoteAcceptAllowed(token: string): Promise<boolean> {
+  return hit(`q:${token}`, 3600, 10);
+}
