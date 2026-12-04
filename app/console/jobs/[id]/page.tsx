@@ -501,6 +501,8 @@ export default async function JobPage({
               common: { copy: t.common.copy, copied: t.common.copied, retry: t.common.retry },
             }}
             stringsPayments={{ ...t.job.payments, paid: t.common.paid }}
+            margin={snapshot?.margin ?? null}
+            stringsMargin={t.marginCard}
           />
         </aside>
       </div>

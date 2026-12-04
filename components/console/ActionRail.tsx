@@ -11,8 +11,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Copy, Download, Link2, Plus, Send, TriangleAlert } from 'lucide-react';
-import type { Warning } from '@/lib/engine/types';
+import type { Warning, MarginReport } from '@/lib/engine/types';
 import { PaymentsCard } from './PaymentsCard';
+import { MarginCard } from './MarginCard';
 
 export type OpenQuestionDTO = {
   id: string;
@@ -58,6 +59,9 @@ export type ActionRailProps = {
   totals: { depositRequiredSen: number; amountPaidSen: number; balanceDueSen: number; depositOutstandingSen: number };
   strings: ActionRailStrings;
   stringsPayments: Parameters<typeof PaymentsCard>[0]['strings'];
+  /** B81: margin guardrail card (warnings are non-blocking). */
+  margin: MarginReport | null;
+  stringsMargin: Parameters<typeof MarginCard>[0]['strings'];
 };
 
 type ApproveResponse = {
@@ -343,6 +347,9 @@ export function ActionRail(props: ActionRailProps): React.ReactElement {
           </div>
         </section>
       ) : null}
+
+      {/* Margin (B81 — non-blocking warnings) */}
+      <MarginCard margin={props.margin} strings={props.stringsMargin} />
 
       {/* Payments */}
       <PaymentsCard jobId={props.jobId} payments={props.payments} totals={props.totals} strings={props.stringsPayments} />

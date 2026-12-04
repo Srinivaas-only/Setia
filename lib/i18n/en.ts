@@ -294,6 +294,15 @@ export const en = {
     footerVideo: 'Video',
     footerBuiltWith: 'Built with ILMU',
   },
+  marginCard: {
+    title: 'Margin',
+    floor: 'floor',
+    belowFloor: 'Below your usual margin',
+    otUncharged: 'Crew overtime isn\'t charged',
+    crewHours: 'crew-hours',
+    about: 'about',
+    noMarginData: 'No margin data (costs unknown).',
+  },
 };
 
 export type Dict = typeof en;

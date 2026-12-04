@@ -295,4 +295,13 @@ export const ms: Dict = {
     footerVideo: 'Video',
     footerBuiltWith: 'Dibina dengan ILMU',
   },
+  marginCard: {
+    title: 'Margin',
+    floor: 'garis asas',
+    belowFloor: 'Bawah margin biasa anda',
+    otUncharged: 'Lembur kru tidak dicaj',
+    crewHours: 'jam kru',
+    about: 'lebih kurang',
+    noMarginData: 'Tiada data margin (kos tidak diketahui).',
+  },
 };
