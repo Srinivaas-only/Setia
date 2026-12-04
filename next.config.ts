@@ -21,9 +21,15 @@ const nextConfig: NextConfig = {
   // TECH §6.1). __dirname resolves inside .next/server; the fixture files
   // live at the project root and must be traced into the serverless bundle
   // (on Vercel, cwd-only lookups miss them → EXTRACTION_FAILED for samples).
-  // (PDF fonts need no tracing: they are embedded in lib/pdf/inter-fonts.ts.)
+  // pdfkit standard-fonts are dynamically require()d by @react-pdf/font's
+  // eager Helvetica preload — the tracer misses them (dynamic require), so
+  // trace them for every PDF-rendering route (Inter itself is embedded in
+  // lib/pdf/inter-fonts.ts, but FontStore preloads Helvetica regardless).
   outputFileTracingIncludes: {
-    '/api/sandbox/**': ['./fixtures/sandbox/**'],
+    '/api/sandbox/**': ['./fixtures/sandbox/**', './node_modules/pdfkit/js/standard-fonts/**'],
+    '/api/jobs/*/approve': ['./node_modules/pdfkit/js/standard-fonts/**'],
+    '/api/quotes/*/pdf': ['./node_modules/pdfkit/js/standard-fonts/**'],
+    '/api/telegram': ['./node_modules/pdfkit/js/standard-fonts/**'],
   },
   async headers() {
     return [
