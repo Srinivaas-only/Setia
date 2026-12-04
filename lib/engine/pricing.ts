@@ -12,6 +12,8 @@
 import { ENGINE_VERSION } from './version';
 import type {
   Catalogue,
+  CatalogueItem,
+  QuoteLine,
   QuoteResult,
   ResolvedLine,
   RuleSet,
@@ -125,7 +127,9 @@ export function priceQuote(input: {
       quantity,
       days: line.days ?? show_days,
       hours,
-      pax,
+      // pax: line-level pax for per_pax items; spec.pax for pax-tier packages
+      // (used by the §5.4 explanation template "tier C for 1,500 pax").
+      pax: pax ?? (item.tier_basis === 'pax' ? spec.pax : null),
       size,
       parent_codes: [],
     });
@@ -158,10 +162,11 @@ export function priceQuote(input: {
     }
     const { tier, warning } = selectTier(item, basisValue);
     if (warning) warnings.push(warning);
+    // tiers.length > 0 (guarded above) ⇒ selectTier always returns a tier.
     tiered.set(line, {
-      tier_label: tier?.label ?? null,
-      rate_sen: tier?.rate_sen ?? item.rate_sen,
-      cost_sen: tier?.cost_sen ?? item.cost_sen,
+      tier_label: tier!.label,
+      rate_sen: tier!.rate_sen,
+      cost_sen: tier!.cost_sen,
     });
   }
 
@@ -171,6 +176,10 @@ export function priceQuote(input: {
     const t = tiered.get(line)!;
     const { item } = line;
     const days = line.days;
+
+    // per_hour is guaranteed hours (MISSING_HOURS filtered in step 3); the
+    // other unit types never read hours.
+    const hours = line.hours ?? 0;
 
     let gross_sen: number;
     switch (item.unit_type) {
@@ -184,7 +193,7 @@ export function priceQuote(input: {
         break;
       case 'per_hour':
         // hours may be fractional in 0.5 steps: roundHalfUp(quantity × hours × 2 × rate, 2)
-        gross_sen = roundHalfUpFn(line.quantity * (line.hours ?? 0) * 2 * t.rate_sen, 2);
+        gross_sen = roundHalfUpFn(line.quantity * hours * 2 * t.rate_sen, 2);
         break;
     }
 
@@ -200,7 +209,7 @@ export function priceQuote(input: {
           cost_sen = line.quantity * t.cost_sen;
           break;
         case 'per_hour':
-          cost_sen = roundHalfUpFn(line.quantity * (line.hours ?? 0) * 2 * t.cost_sen, 2);
+          cost_sen = roundHalfUpFn(line.quantity * hours * 2 * t.cost_sen, 2);
           break;
       }
     }
@@ -233,6 +242,14 @@ export function priceQuote(input: {
   );
 
   // ---- Step 16: ordering ----
+  // sort_order for a line: item lines always reference a catalogue item
+  // (UNKNOWN_ITEM filtered in step 3); rule lines (item_code null) sort last.
+  const sortOrderOf = (l: QuoteLine): number => {
+    if (l.item_code === null) return 999;
+    // Invariant: item lines passed the UNKNOWN_ITEM gate in step 3.
+    return (catalogue.items[l.item_code] as CatalogueItem).sort_order;
+  };
+
   lines.sort((a, b) => {
     const ca = catalogue.categoryOrder[a.category] ?? 99;
     const cb = catalogue.categoryOrder[b.category] ?? 99;
@@ -240,16 +257,18 @@ export function priceQuote(input: {
     const ka = kindOrder(a);
     const kb = kindOrder(b);
     if (ka !== kb) return ka - kb;
-    const sa = a.item_code ? (catalogue.items[a.item_code]?.sort_order ?? 999) : 999;
-    const sb = b.item_code ? (catalogue.items[b.item_code]?.sort_order ?? 999) : 999;
+    const sa = sortOrderOf(a);
+    const sb = sortOrderOf(b);
     if (sa !== sb) return sa - sb;
-    return (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+    // keys are unique per line (item codes / rule ids) — a stable order
+    return a.key < b.key ? -1 : 1;
   });
 
   // ---- Step 17: gear and crew lists ----
+  // Item lines always carry their catalogue unit_label; rule lines are excluded.
   const gear_list = lines
     .filter((l) => l.kind === 'item' && catalogue.gearCategories.includes(l.category))
-    .map((l) => ({ code: l.item_code!, name: l.name, quantity: l.quantity, unit_label: l.unit_label ?? 'unit' }));
+    .map((l) => ({ code: l.item_code!, name: l.name, quantity: l.quantity, unit_label: l.unit_label! }));
 
   const crew_list = lines
     .filter((l) => l.kind === 'item' && catalogue.crewCategories.includes(l.category))
@@ -258,7 +277,8 @@ export function priceQuote(input: {
       name: l.name,
       quantity: l.quantity,
       show_days,
-      rehearsal_days: l.item_code && catalogue.items[l.item_code]?.rehearsal_applicable ? rehearsal_days : 0,
+      // item_code is non-null for item lines; unknown codes default to 0.
+      rehearsal_days: catalogue.items[l.item_code!]?.rehearsal_applicable ? rehearsal_days : 0,
     }));
 
   // ---- Step 18: margin + can_approve ----

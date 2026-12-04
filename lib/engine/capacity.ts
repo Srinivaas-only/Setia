@@ -73,11 +73,12 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
       : result.show_dates;
 
     for (const inv of item.inventory) {
+      // pax basis with unknown pax → perUnit null → no demand row (§5.5).
       const perUnit =
         inv.basis === 'quantity'
           ? line.quantity * inv.qty_per
           : inv.basis === 'pax'
-            ? (line.pax ?? result.show_dates.length ? line.pax : null) ?? null
+            ? line.pax
             : inv.qty_per;
       if (perUnit === null) continue;
 
@@ -111,7 +112,8 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
     const blockers = new Map<string, number>();
     for (const a of allocations) {
       if (a.inventory_code !== code) continue;
-      if (a.status !== 'confirmed' && a.status !== 'tentative') continue;
+      // status is 'confirmed' | 'tentative' by the input type; released
+      // bookings are excluded upstream.
       if (date < a.start_date || date > a.end_date) continue;
       if (a.status === 'confirmed') confirmed += a.quantity;
       else tentative += a.quantity;
@@ -149,7 +151,7 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
       status,
       blocking_bookings: [...blockers.keys()].filter((label) => {
         // Only bookings that actually contribute to the shortfall
-        const q = blockers.get(label) ?? 0;
+        const q = blockers.get(label)!;
         return q > 0 && (status === 'clash' || status === 'tight' || status === 'tentative_conflict' || available < inv.quantity_owned);
       }),
     });
@@ -180,8 +182,9 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
       byItem.set(row.inventory_code, entry);
     }
     const entry2: Item = entry;
-    const rank: Record<Row['status'], number> = { ok: 0, tight: 1, tentative_conflict: 2, clash: 3 };
-    if (rank[row.status] > rank[entry2.worst_status]) entry2.worst_status = row.status;
+    const rowRank = statusRank(row.status);
+    const entryRank = statusRank(entry2.worst_status);
+    if (rowRank > entryRank) entry2.worst_status = row.status;
     if (row.shortfall > entry2.max_shortfall) entry2.max_shortfall = row.shortfall;
     if (row.shortfall > 0) entry2.dates_short.push(row.date);
   }
@@ -189,9 +192,11 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
   const items: Item[] = [];
   for (const entry of byItem.values()) {
     const inv = invByCode.get(entry.inventory_code)!;
+    // A row with shortfall === max_shortfall always exists (max is taken
+    // over this item's rows), so no fallback is needed.
     const worstRow = rows.find(
       (r) => r.inventory_code === entry.inventory_code && r.shortfall === entry.max_shortfall,
-    ) ?? rows.find((r) => r.inventory_code === entry.inventory_code)!;
+    )!;
 
     // Sub-rental suggestion (§5.5 step 5)
     if (entry.max_shortfall > 0 && inv.subrent_cost_sen !== null) {
@@ -222,10 +227,25 @@ export function checkCapacity(input: CapacityInput): CapacityReport {
 
 // ---- message builders ----
 
+/** Severity ranking of capacity statuses (higher = worse). */
+function statusRank(s: 'ok' | 'tight' | 'tentative_conflict' | 'clash'): number {
+  switch (s) {
+    case 'clash':
+      return 3;
+    case 'tentative_conflict':
+      return 2;
+    case 'tight':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 function fmtDate(date: string): string {
   const [y, m, d] = date.split('-');
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${Number(d)} ${months[Number(m) - 1] ?? m} ${y}`;
+  // ISO months are 01–12 (Zod-validated), so the index is always in range.
+  return `${Number(d)} ${months[Number(m) - 1]!} ${y}`;
 }
 
 function buildMessage(

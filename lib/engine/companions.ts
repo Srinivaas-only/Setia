@@ -112,7 +112,7 @@ export function expandCompanions(
       origin: 'companion',
       quantity: qty,
       days: showDays,
-      hours: item.unit_type === 'per_hour' ? null : null,
+      hours: null, // companion lines are never per-hour (§5.3 step 4)
       pax: null,
       size: null,
       parent_codes: [...parents],

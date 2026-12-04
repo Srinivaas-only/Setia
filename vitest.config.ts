@@ -11,7 +11,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['lib/engine/**'],
-      exclude: ['lib/engine/__tests__/**', 'lib/engine/index.ts'],
+      // types.ts is types-only (no executable code); index.ts is re-exports only. Both are coverage noise.
+      exclude: ['lib/engine/__tests__/**', 'lib/engine/index.ts', 'lib/engine/types.ts', 'lib/engine/version.ts'],
       thresholds: {
         'lib/engine/**': {
           lines: 100,

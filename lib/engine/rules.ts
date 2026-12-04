@@ -90,7 +90,7 @@ export function applyLineRules(
         const per_day_sen =
           line.item.unit_type === 'per_day'
             ? line.quantity * t.rate_sen
-            : roundHalfUpFn(line.quantity * (line.hours ?? 0) * 2 * t.rate_sen, 2);
+            : roundHalfUpFn(line.quantity * line.hours! * 2 * t.rate_sen, 2);
         const component = applyBps(per_day_sen * ctx.rehearsal_days, bps);
         components.push({
           item_code: line.item.code,

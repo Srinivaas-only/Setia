@@ -15,31 +15,41 @@ function fmtQty(n: number): string {
 export function explainLineFor(l: QuoteLine, line: ResolvedLine, show_days: number): { en: string; ms?: string } {
   const { item } = line;
 
+  // per_day lines always carry days (resolved as line.days ?? show_days);
+  // per_hour lines always carry hours (MISSING_HOURS filtered upstream).
+  const days = l.days ?? show_days;
+  const hours = l.hours ?? 0;
+
   let en: string;
 
   switch (item.unit_type) {
     case 'per_day': {
       if (item.unit_label === 'sqm' && l.size) {
         const tierSuffix = l.tier_label ? ` (tier ${l.tier_label}: ${tierRangeFor(item.tiers, l.tier_label, 'sqm')})` : '';
-        en = `${l.name} ${trimNum(l.size.width_m)}m × ${trimNum(l.size.height_m)}m = ${fmtQty(l.quantity)} sqm × ${l.days ?? show_days} ${dayWord(l.days ?? show_days)} @ ${formatRM(l.unit_rate_sen)}/sqm/day${tierSuffix}`;
+        en = `${l.name} ${trimNum(l.size.width_m)}m × ${trimNum(l.size.height_m)}m = ${fmtQty(l.quantity)} sqm × ${days} ${dayWord(days)} @ ${formatRM(l.unit_rate_sen)}/sqm/day${tierSuffix}`;
       } else if (item.is_package && item.tier_basis === 'pax') {
-        const tierSuffix = l.tier_label ? ` (${tierRangeFor(item.tiers, l.tier_label, 'pax')})` : '';
-        en = `${l.name}, tier ${l.tier_label} for ${fmtQty(l.pax ?? line.pax ?? 0)} pax${tierSuffix} × ${l.days ?? show_days} ${dayWord(l.days ?? show_days)} @ ${formatRM(l.unit_rate_sen)}/day`;
+        // §5.4: `{name}, tier {L} for {pax} pax ({min}–{max}) × {days} day(s) @ {rate}/day`
+        // pax is set at resolution time (pricing step 3) for pax-tier packages.
+        const tierRange = l.tier_label ? tierRangeFor(item.tiers, l.tier_label, 'pax').replace(/ pax$/, '') : '';
+        // l.pax mirrors line.pax (pricing step 3) — non-null once priced.
+        en = `${l.name}, tier ${l.tier_label} for ${fmtQty(l.pax!)} pax${tierRange ? ` (${tierRange})` : ''} × ${days} ${dayWord(days)} @ ${formatRM(l.unit_rate_sen)}/day`;
       } else {
-        en = `${fmtQty(l.quantity)} × ${l.name} × ${l.days ?? show_days} ${dayWord(l.days ?? show_days)} @ ${formatRM(l.unit_rate_sen)}/day`;
+        en = `${fmtQty(l.quantity)} × ${l.name} × ${days} ${dayWord(days)} @ ${formatRM(l.unit_rate_sen)}/day`;
       }
       break;
     }
     case 'per_pax': {
       const tierSuffix = l.tier_label ? ` (tier ${l.tier_label}: ${tierRangeFor(item.tiers, l.tier_label, 'pax')})` : '';
-      en = `${fmtQty(l.pax ?? l.quantity)} pax × ${l.name} @ ${formatRM(l.unit_rate_sen)}/pax${tierSuffix}`;
+      // pax is resolved from line.pax ?? line.quantity ?? spec.pax (pricing
+      // step 3), so l.pax is always set for priced per_pax lines.
+      en = `${fmtQty(l.pax!)} pax × ${l.name} @ ${formatRM(l.unit_rate_sen)}/pax${tierSuffix}`;
       break;
     }
     case 'flat':
       en = `${l.name}, flat per job`;
       break;
     case 'per_hour':
-      en = `${fmtQty(l.quantity)} × ${trimNum(l.hours ?? 0)} h × ${l.name} @ ${formatRM(l.unit_rate_sen)}/h`;
+      en = `${fmtQty(l.quantity)} × ${trimNum(hours)} h × ${l.name} @ ${formatRM(l.unit_rate_sen)}/h`;
       break;
     case 'per_unit':
       en = `${fmtQty(l.quantity)} × ${l.name} @ ${formatRM(l.unit_rate_sen)}/${l.unit_label}`;
@@ -48,7 +58,7 @@ export function explainLineFor(l: QuoteLine, line: ResolvedLine, show_days: numb
 
   // companion suffix
   if (l.origin === 'companion' && l.parent_codes.length > 0) {
-    en += ` — added with ${parentNames(l.parent_codes)}`;
+    en += ` — added with ${l.parent_codes.join(', ')}`;
   }
 
   // multi-day suffix
@@ -64,18 +74,15 @@ function tierRangeFor(
   label: string | null,
   unit: string,
 ): string {
-  if (!label) return '';
-  const t = tiers.find((x) => x.label === label);
-  if (!t) return '';
-  return t.max === null ? `${t.min}+ ${unit}` : `${t.min}–${t.max} ${unit}`;
+  // Callers guard `l.tier_label ?` and tier labels come from selectTier over
+  // this same list, so label is set and always found.
+  const t = tiers.find((x) => x.label === label)!;
+  const fmt = (n: number) => n.toLocaleString('en-US');
+  return t.max === null ? `${fmt(t.min)}+ ${unit}` : `${fmt(t.min)}–${fmt(t.max)} ${unit}`;
 }
 
 function dayWord(days: number): string {
   return days === 1 ? 'day' : 'days';
-}
-
-function parentNames(codes: string[]): string {
-  return codes.join(', ');
 }
 
 function trimNum(n: number): string {

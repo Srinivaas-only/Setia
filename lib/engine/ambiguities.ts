@@ -81,13 +81,6 @@ export function findAmbiguities(
 
   // ---- 4. MISSING_SIZE ----
   for (const l of spec.lines) {
-    if (!l.item_ref || !l.size) continue;
-    const item = catalogue.items[l.item_ref];
-    if (item && item.unit_label === 'sqm' && !l.preset_id && l.quantity === null && !l.size) {
-      // handled below via generic check
-    }
-  }
-  for (const l of spec.lines) {
     if (!l.item_ref) continue;
     const item = catalogue.items[l.item_ref];
     if (!item || item.unit_label !== 'sqm') continue;

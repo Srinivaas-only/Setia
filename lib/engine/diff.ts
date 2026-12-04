@@ -205,20 +205,19 @@ export function diffQuotes(before: QuoteResult, after: QuoteResult): QuoteDiff {
 
 function linePhrase(delta: LineDelta): { text: string; amount: number } {
   const sign = delta.amount_delta_sen > 0 ? '+' : '−';
+  // removed ⇒ before exists; added ⇒ after exists; changed ⇒ both exist.
   const qty =
     delta.change === 'removed'
-      ? (delta.before?.quantity ?? 0)
-      : delta.change === 'added'
-        ? (delta.after?.quantity ?? 0)
-        : (delta.after?.quantity ?? delta.before?.quantity ?? 0);
+      ? delta.before!.quantity
+      : delta.after!.quantity;
 
   // Rehearsal lines: "+N rehearsal days"
   if ((delta.key === 'REH:equipment' || delta.key === 'REH:crew') && delta.change === 'added') {
-    return { text: `+${delta.after?.quantity ?? 0} rehearsal days`, amount: delta.amount_delta_sen };
+    return { text: `+${delta.after!.quantity} rehearsal days`, amount: delta.amount_delta_sen };
   }
 
   // Item lines: "±N Name"
-  const name = delta.after?.name ?? delta.before?.name ?? delta.key;
+  const name = (delta.after ?? delta.before)!.name;
   return { text: `${sign}${qty} ${name}`, amount: Math.abs(delta.amount_delta_sen) };
 }
 

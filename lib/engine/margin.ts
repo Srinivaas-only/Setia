@@ -22,33 +22,35 @@ export function evaluateMargin(
   let covered_revenue_sen = 0;
 
   for (const l of lines) {
-    if (l.cost_sen === null || l.cost_sen === undefined) {
-      // Excluded from both revenue and cost (§5.7 rule 1)...
-      // ...EXCEPT surcharge/MIN lines, which count as revenue with zero cost.
-      if (l.kind === 'surcharge' || l.kind === 'minimum') {
-        revenue_sen += l.amount_sen;
-        // zero cost: fully covered revenue
-        covered_revenue_sen += l.amount_sen;
-      }
+    if (l.kind === 'surcharge' || l.kind === 'minimum') {
+      // Surcharge/MIN lines count as revenue with zero cost (§5.7 rule 1).
+      revenue_sen += l.amount_sen;
+      covered_revenue_sen += l.amount_sen;
       continue;
     }
-    revenue_sen += l.amount_sen;
-    covered_revenue_sen += l.amount_sen;
-
-    if (l.kind === 'rehearsal' && l.components) {
-      // Rehearsal component cost = component amount × (item cost/rate),
-      // computed as roundHalfUp(component_amount × item_cost, item_rate)
+    if (l.kind === 'rehearsal') {
+      // Rehearsal lines count as revenue; their cost comes from components
+      // (component cost = roundHalfUp(amount × item_cost, item_rate)), not
+      // from the line's own cost_sen (always null for rule lines).
+      revenue_sen += l.amount_sen;
       let rehearsalCost = 0;
-      for (const c of l.components) {
+      for (const c of l.components ?? []) {
         const item = catalogue.items[c.item_code];
         if (item && item.cost_sen !== null && item.rate_sen > 0) {
           rehearsalCost += roundHalfUp(c.amount_sen * item.cost_sen, item.rate_sen);
         }
       }
       cost_sen += rehearsalCost;
-    } else {
-      cost_sen += l.cost_sen;
+      continue;
     }
+    if (l.cost_sen === null || l.cost_sen === undefined) {
+      // Excluded from both revenue and cost (§5.7 rule 1).
+      continue;
+    }
+    revenue_sen += l.amount_sen;
+    covered_revenue_sen += l.amount_sen;
+
+    cost_sen += l.cost_sen;
   }
 
   // ---- Uncharged overtime (§5.7 rule 2) ----

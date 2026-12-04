@@ -189,7 +189,7 @@ export function applyOps(
       }
 
       case 'note': {
-        assumptions = [...assumptions.slice(0, -0), op.text];
+        assumptions = [...assumptions, op.text];
         applied.push(op);
         break;
       }
@@ -216,7 +216,8 @@ function formatRehearsalDates(dates: string[]): string {
   const [y1, m1, d1] = first.split('-') as [string, string, string];
   const [y2, m2, d2] = last.split('-') as [string, string, string];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const month = (m: string) => monthNames[Number(m) - 1] ?? m;
+  // ISO months are 01–12 (Zod-validated), so the index is always in range.
+  const month = (m: string) => monthNames[Number(m) - 1]!;
   if (dates.length === 1) {
     return `${Number(d1)} ${month(m1)} ${y1}`;
   }

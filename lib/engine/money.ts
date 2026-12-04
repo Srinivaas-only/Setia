@@ -35,7 +35,7 @@ export function formatRM(sen: number): string {
 /** `875 -> "8.8%"; 5000 -> "50%"` — tenths via roundHalfUp(bps, 10), drop `.0`. */
 export function formatBps(bps: number): string {
   const tenths = roundHalfUp(bps, 10);
-  const whole = Math.trunc(tenths / 10);
+  const whole = Math.trunc(Math.abs(tenths) / 10);
   const frac = Math.abs(tenths % 10);
   const sign = tenths < 0 ? '-' : '';
   if (frac === 0) return `${sign}${whole}%`;
