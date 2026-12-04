@@ -1,0 +1,78 @@
+/**
+ * B32 tests — CSV rate-card import (lib/ai/ratecard-import.ts).
+ * Acceptance (BUILD_PLAN): importing the Demo AV data exported to CSV
+ * reproduces T1 totals.
+ */
+
+import { describe, it, expect } from 'vitest';
+
+import { parseRM, parseCsv, buildCatalogueFromCsvs, catalogueToCsvs } from '../ratecard-import';
+import { demoAVCatalogue, demoAVRules, demoAVInventory } from '../../engine/__tests__/fixtures/demo-av';
+import { MITEC_V1 } from '../../domain/__tests__/domain.test';
+import { priceQuote } from '../../engine/pricing';
+
+describe('parseRM (TECH §6.8)', () => {
+  it('RM strings → sen exactly', () => {
+    expect(parseRM('RM1,234.50')).toBe(123450);
+    expect(parseRM('1,234.50')).toBe(123450);
+    expect(parseRM('9.50')).toBe(950);
+    expect(parseRM('0.05')).toBe(5);
+    expect(parseRM('RM 3,500')).toBe(350000);
+  });
+  it('empty / null → null', () => {
+    expect(parseRM('')).toBeNull();
+    expect(parseRM(undefined)).toBeNull();
+    expect(parseRM('-')).toBeNull();
+  });
+  it('non-numeric → null (never NaN money)', () => {
+    expect(parseRM('abc')).toBeNull();
+  });
+});
+
+describe('CSV round-trip: Demo AV → CSV → import (B32 acceptance)', () => {
+  const csvsText = catalogueToCsvs(demoAVCatalogue, demoAVRules, demoAVInventory);
+
+  it('export produces parseable CSVs with the template headers', () => {
+    expect(csvsText.items).toContain('code,name,category,unit_type,unit_label,rate,cost,aliases,is_package,tier_basis,rehearsal_applicable,ot_eligible,presets,sort_order');
+    expect(csvsText.items).toContain('SND-LA-PKG');
+    expect(csvsText.tiers).toContain('code,tier_label,min,max,rate,cost');
+    expect(csvsText.rules).toContain('kind,name,params_json');
+  });
+
+  it('header aliases are tolerated (kod/harga/nama)', () => {
+    const aliased = parseCsv('kod,nama,kategori,harga\nTEST-1,Test item,equipment,RM10.00\n');
+    expect(aliased[0]!.code).toBe('TEST-1');
+    expect(aliased[0]!.name).toBe('Test item');
+    expect(aliased[0]!.category).toBe('equipment');
+    expect(aliased[0]!.rate).toBe('RM10.00');
+  });
+
+  it('importing the exported CSVs reproduces T1 totals (RM47,900.00)', () => {
+    const csvs = {
+      items: parseCsv(csvsText.items),
+      tiers: parseCsv(csvsText.tiers),
+      companions: parseCsv(csvsText.companions),
+      inventory: parseCsv(csvsText.inventory),
+      inventoryLinks: parseCsv(csvsText['inventory-links']),
+      rules: parseCsv(csvsText.rules),
+    };
+    const { catalogue, rules, inventory } = buildCatalogueFromCsvs(csvs);
+
+    // structural round-trip: same item codes, same tier rates
+    expect(Object.keys(catalogue.items).sort()).toEqual(Object.keys(demoAVCatalogue.items).sort());
+    expect(catalogue.items['SND-LA-PKG']!.tiers.map((t) => t.rate_sen)).toEqual([350000, 650000, 1200000, 1800000]);
+    expect(catalogue.items['LED-P48']!.tiers.map((t) => t.rate_sen)).toEqual([18000, 15000, 13000]);
+    expect(inventory).toHaveLength(19);
+    // SST per-category rates survive the round trip
+    expect(rules.tax!.rate_bps_by_category).toEqual(demoAVRules.tax!.rate_bps_by_category);
+    expect(rules.deposit).toEqual(demoAVRules.deposit);
+
+    // T1: subtotal 4,500,000 / tax 290,000 / total 4,790,000 / deposit 2,250,000
+    const result = priceQuote({ spec: MITEC_V1, catalogue, rules, payments_sen: [] });
+    expect(result.totals.subtotal_sen).toBe(4_500_000);
+    expect(result.totals.tax_sen).toBe(290_000);
+    expect(result.totals.total_sen).toBe(4_790_000);
+    expect(result.totals.deposit_required_sen).toBe(2_250_000);
+    void inventory;
+  });
+});
