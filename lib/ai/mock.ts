@@ -71,6 +71,17 @@ const fixtureFieldFor = (purpose: CompleteOpts['purpose']): string => {
   }
 };
 
+/**
+ * Extract the transcript from a prompt user message: prompts wrap the
+ * (redacted) transcript in triple quotes (§6.4/§6.5). Falls back to the
+ * whole message for direct calls.
+ */
+function transcriptFromUserMessage(content: string): string {
+  const m = /"""\n?([\s\S]*?)\n?"""/.exec(content);
+  if (m) return m[1]!.trim();
+  return content.trim();
+}
+
 export const mockProvider: AIProvider = {
   name: 'mock',
   capabilities: {
@@ -95,13 +106,14 @@ export const mockProvider: AIProvider = {
   },
 
   async complete(messages: ChatMessage[], opts: CompleteOpts) {
-    const userText = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
-    const fixture = findFixture(userText);
+    const userContent = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+    const transcript = transcriptFromUserMessage(userContent);
+    const fixture = findFixture(transcript);
     if (fixture) {
       const payload = fixture[fixtureFieldFor(opts.purpose)] ?? fixture;
       return { text: typeof payload === 'string' ? payload : JSON.stringify(payload) };
     }
-    return { text: unknownInputJson(userText) };
+    return { text: unknownInputJson(transcript) };
   },
 
   async completeVision(messages, image) {

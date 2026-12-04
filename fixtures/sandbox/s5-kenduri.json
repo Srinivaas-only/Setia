@@ -1,0 +1,27 @@
+{
+  "id": "s5",
+  "company": "Demo Dapur",
+  "title": "Kenduri kahwin, 300 tetamu",
+  "language": "ms",
+  "message_date": "2026-12-04",
+  "transcript": "Assalamualaikum kak, saya nak tempah katering untuk kenduri kahwin anak saya di Shah Alam, 26 Disember hari Sabtu. Dalam 300 orang. Nak nasi minyak ayam masak merah, air sirap, dengan khemah sekali. Berapa ya kak?",
+  "extraction": {
+    "intent": "new_job",
+    "title": "Kenduri kahwin, 300 pax",
+    "event_type": "kenduri kahwin",
+    "venue": { "label": "Shah Alam", "city": "Selangor" },
+    "show_dates": ["2026-12-26"],
+    "rehearsal_days": null,
+    "pax": 300,
+    "hours_per_day": null,
+    "flags": { "outstation": false },
+    "lines": [
+      { "free_text": "nasi minyak ayam masak merah", "item_ref": "DP-NM-A", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 },
+      { "free_text": "air sirap", "item_ref": "DP-AIR", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 },
+      { "free_text": "khemah sekali", "item_ref": "DP-KHEMAH", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 }
+    ],
+    "field_confidence": { "show_dates": 0.95, "venue": 0.8, "pax": 0.8 },
+    "ambiguities": [],
+    "language": "ms"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "s3",
+  "company": "Demo AV Co",
+  "title": "Vague big LED — product launch",
+  "language": "mixed",
+  "message_date": "2026-12-04",
+  "transcript": "Bro, nak LED besar for product launch at Sunway Pyramid Convention Centre next Saturday. Big big one ah, client nak wow. Sound simple je, MC with two mic.",
+  "extraction": {
+    "intent": "new_job",
+    "title": "Product launch, Sunway Pyramid",
+    "event_type": "product launch",
+    "venue": { "label": "Sunway Pyramid Convention Centre", "city": "Selangor" },
+    "show_dates": ["2026-12-12"],
+    "rehearsal_days": null,
+    "pax": null,
+    "hours_per_day": null,
+    "flags": { "outstation": false },
+    "lines": [
+      { "free_text": "LED besar", "item_ref": "LED-P48", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.8 },
+      { "free_text": "sound simple je", "item_ref": "SND-SPK-PKG", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.85 },
+      { "free_text": "MC with two mic", "item_ref": "MIC-WL-HH", "quantity": 2, "size": null, "days": null, "hours": null, "confidence": 0.9 }
+    ],
+    "field_confidence": { "show_dates": 0.75, "venue": 0.85, "pax": 0.0 },
+    "ambiguities": [{ "field": "lines[0].size", "reason": "LED size vague (big big one)" }],
+    "language": "mixed"
+  },
+  "question_output": {
+    "question": "\"LED besar\" — Standard 6m × 3.5m atau Widescreen 10m × 3.5m?",
+    "options": [
+      { "id": "o1", "label": "Standard 6m × 3.5m" },
+      { "id": "o2", "label": "Widescreen 10m × 3.5m" }
+    ]
+  }
+}
