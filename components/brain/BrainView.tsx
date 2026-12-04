@@ -43,6 +43,9 @@ export type BrainViewProps = {
   strings: BrainViewStrings;
   /** Fires when the paced replay exhausts the queue (demo page uses it). */
   onDone?: () => void;
+  /** B66: ✓/✗ feedback marks (Brain tab only). */
+  feedback?: Record<string, boolean>;
+  onToggleFeedback?: (fieldPath: string, correct: boolean) => void;
 };
 
 type Visible = {
@@ -114,7 +117,7 @@ function applyPipelineEvent(v: Visible, e: PipelineEvent): Visible {
   }
 }
 
-export function BrainView({ events, strings, onDone }: BrainViewProps): React.ReactElement {
+export function BrainView({ events, strings, onDone, feedback, onToggleFeedback }: BrainViewProps): React.ReactElement {
   const reduceMotion = useMemo(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,7 +185,7 @@ export function BrainView({ events, strings, onDone }: BrainViewProps): React.Re
       {visible.chips.length > 0 ? (
         <section>
           <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{strings.spec}</h3>
-          <SpecChips chips={visible.chips} />
+          <SpecChips chips={visible.chips} feedback={feedback} onToggleFeedback={onToggleFeedback} />
         </section>
       ) : null}
 

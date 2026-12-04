@@ -17,7 +17,8 @@ import { JobHeader } from '@/components/console/JobHeader';
 import { ActionRail } from '@/components/console/ActionRail';
 import { QuoteTable } from '@/components/quote/QuoteTable';
 import { TotalsBlock } from '@/components/quote/TotalsBlock';
-import { BrainView } from '@/components/brain/BrainView';
+import { BrainTab } from '@/components/brain/BrainTab';
+import type { BrainView } from '@/components/brain/BrainView';
 import { DiffView } from '@/components/diff/DiffView';
 import { CapacityCard } from '@/components/console/CapacityCard';
 import { diffQuotes, type QuoteDiff } from '@/lib/engine/diff';
@@ -334,27 +335,27 @@ export default async function JobPage({
 
           {activeTab === 'brain' ? (
             brainEvents.length > 0 ? (
-              <div className="brain-reduced">
-                <BrainView
-                  events={brainEvents}
-                  strings={{
-                    transcript: 'Transcript',
-                    spec: 'What Setia understood',
-                    match: 'Matched to rate card',
-                    receipt: 'Quote',
-                    capacity: 'Gear check',
-                    question: 'Question',
-                    ready: 'Draft ready',
-                    error: 'Run failed',
-                    skip: 'Skip',
-                    receiptSubtotal: t.common.subtotal,
-                    receiptTotal: t.common.total,
-                    receiptDeposit: t.common.deposit,
-                    receiptAutoTag: t.job.quote.autoTag,
-                    receiptUnpriced: t.job.quote.unpriced,
-                  }}
-                />
-              </div>
+              <BrainTab
+                jobId={job.id}
+                quoteVersionId={selected.id || null}
+                events={brainEvents}
+                strings={{
+                  transcript: 'Transcript',
+                  spec: 'What Setia understood',
+                  match: 'Matched to rate card',
+                  receipt: 'Quote',
+                  capacity: 'Gear check',
+                  question: 'Question',
+                  ready: 'Draft ready',
+                  error: 'Run failed',
+                  skip: 'Skip',
+                  receiptSubtotal: t.common.subtotal,
+                  receiptTotal: t.common.total,
+                  receiptDeposit: t.common.deposit,
+                  receiptAutoTag: t.job.quote.autoTag,
+                  receiptUnpriced: t.job.quote.unpriced,
+                }}
+              />
             ) : (
               <ShellCard label={t.job.tabs.brain} />
             )
