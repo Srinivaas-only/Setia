@@ -76,3 +76,49 @@ describe('CSV round-trip: Demo AV → CSV → import (B32 acceptance)', () => {
     void inventory;
   });
 });
+
+// ---------------------------------------------------------------------------
+// B78: single-file CSV → ImportProposal
+
+import { buildImportProposalFromCsv } from '../ratecard-import';
+
+describe('buildImportProposalFromCsv (B78)', () => {
+  const DEMO_CSV = [
+    'name,rate,category,unit,code',
+    'Wireless handheld mic,150.00,equipment,pcs,MIC-WL-HH',
+    'Follow-spot,60.00,equipment,pcs,LX-FS',
+  ].join('\n');
+
+  it('proposes items with sen rates and clean flags', () => {
+    const p = buildImportProposalFromCsv(DEMO_CSV);
+    expect(p.items).toHaveLength(2);
+    expect(p.items[0]!.name).toBe('Wireless handheld mic');
+    expect(p.items[0]!.rate_sen).toBe(15_000);
+    expect(p.items[0]!.needs_review).toBe(false);
+    expect(p.warnings).toEqual([]);
+  });
+
+  it('flags rows missing a rate or name as needs_review with warnings', () => {
+    const p = buildImportProposalFromCsv('name,rate\nBroken mic,\n,250.00');
+    expect(p.items[0]!.needs_review).toBe(true);
+    expect(p.items[1]!.needs_review).toBe(true);
+    expect(p.warnings.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('header aliases (price / unit_rate) are understood', () => {
+    const p = buildImportProposalFromCsv('item,price\nSpeaker,1200.00');
+    expect(p.items[0]!.rate_sen).toBe(120_000);
+  });
+
+  it('duplicate codes get suffixed and flagged', () => {
+    const p = buildImportProposalFromCsv('code,name,rate\nA,Mic,100\nA,Other mic,200');
+    expect(p.items[1]!.code).toBe('A-2');
+    expect(p.items[1]!.needs_review).toBe(true);
+  });
+
+  it('empty input → no items + warning', () => {
+    const p = buildImportProposalFromCsv('name,rate\n');
+    expect(p.items).toHaveLength(0);
+    expect(p.warnings.length).toBeGreaterThan(0);
+  });
+});

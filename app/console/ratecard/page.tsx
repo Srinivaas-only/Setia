@@ -10,6 +10,7 @@ import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { getDict } from '@/lib/i18n';
 import { RatecardEditor } from '@/components/ratecard/RatecardEditor';
+import { ImportUpload } from '@/components/ratecard/ImportUpload';
 import { publicEnv } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
@@ -110,8 +111,9 @@ export default async function RatecardPage(): Promise<React.ReactElement> {
   }
 
   return (
-    <div>
-      <h1 className="mb-6 text-2xl font-bold text-slate-900">{t.nav.ratecard}</h1>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-slate-900">{t.nav.ratecard}</h1>
+      <ImportUpload workspaceId={workspaceId} strings={t.ratecardImport} />
       <RatecardEditor workspaceId={workspaceId} cards={cards} items={items} rules={rules} />
     </div>
   );

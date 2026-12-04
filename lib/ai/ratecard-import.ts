@@ -302,3 +302,86 @@ export function catalogueToCsvs(catalogue: Catalogue, rules: RuleSet, inventory:
     'inventory-links': linksLines.join('\n') + '\n',
   };
 }
+
+// ---------------------------------------------------------------------------
+// ImportProposal (TECH §7.11, B78): single-file CSV or photo/text →
+// proposed items/inventory/rules for human review before anything is live.
+
+export type ImportProposalItem = {
+  temp_id: string;
+  code: string;
+  name: string;
+  category: string;
+  unit_type: string;
+  unit_label: string;
+  rate_sen: number;
+  cost_sen: null;
+  tiers: { label: string; min: number; max: number | null; rate_sen: number }[];
+  aliases: string[];
+  needs_review: boolean;
+  source_text: string;
+};
+
+export type ImportProposal = {
+  items: ImportProposalItem[];
+  inventory: { temp_id: string; code: string; name: string; quantity_owned: number }[];
+  rules_guess: { kind: string; text: string }[];
+  warnings: string[];
+};
+
+/**
+ * Build an ImportProposal from a SINGLE rate-card CSV (one row per item —
+ * the typical owner export: name, rate, maybe cost/category/unit).
+ * Header aliases are normalised by parseCsv; `parseRM` handles "1,250.00"
+ * and "RM 1,250". Rows missing a rate or a name are flagged needs_review
+ * — nothing is silently dropped. (Multi-file buildCatalogueFromCsvs stays
+ * the engine-accurate path for the demo/TSL templates.)
+ */
+export function buildImportProposalFromCsv(text: string): ImportProposal {
+  const rows = parseCsv(text);
+  const warnings: string[] = [];
+  const items: ImportProposalItem[] = [];
+  const seenCodes = new Map<string, number>();
+
+  rows.forEach((r, i) => {
+    const name = (r.name ?? r.item ?? r.description ?? '').trim();
+    const code = (r.code ?? r.item_code ?? '').trim() || `NEW-${String(i + 1).padStart(3, '0')}`;
+    const rateStr = r.rate ?? r.price ?? r.unit_rate ?? r.amount;
+    const rate_sen = parseRM(rateStr);
+    const category = (r.category ?? '').trim() || 'equipment';
+    const unitLabel = (r.unit ?? r.unit_label ?? '').trim() || 'pcs';
+    const aliases = (r.aliases ?? r.alias ?? '').split(/[;|]/).map((a) => a.trim()).filter(Boolean);
+
+    const dupes = seenCodes.get(code) ?? 0;
+    seenCodes.set(code, dupes + 1);
+
+    const needsReview =
+      name === '' ||
+      rate_sen === null ||
+      dupes > 0 ||
+      (rate_sen !== null && rate_sen <= 0);
+
+    if (name === '') warnings.push(`Row ${i + 2}: missing name — needs review.`);
+    if (rate_sen === null) warnings.push(`Row ${i + 2}: rate "${rateStr ?? ''}" could not be parsed — needs review.`);
+    if (dupes > 0) warnings.push(`Row ${i + 2}: duplicate code ${code}.`);
+
+    items.push({
+      temp_id: `t${i + 1}`,
+      code: dupes > 0 ? `${code}-${dupes + 1}` : code,
+      name: name || '(unnamed)',
+      category,
+      unit_type: (r.unit_type ?? '').trim() || 'per_day',
+      unit_label: unitLabel,
+      rate_sen: rate_sen ?? 0,
+      cost_sen: null, // never guessed from CSV — the owner fills cost in review
+      tiers: [], // single-file exports rarely carry tiers; review can add
+      aliases,
+      needs_review: needsReview,
+      source_text: [name, rateStr, category, unitLabel].filter(Boolean).join(' · '),
+    });
+  });
+
+  if (items.length === 0) warnings.push('No data rows found — check the header row.');
+
+  return { items, inventory: [], rules_guess: [], warnings };
+}

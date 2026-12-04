@@ -246,6 +246,28 @@ export const en = {
     payload: 'Payload (redacted)',
     all: 'All',
   },
+  ratecardImport: {
+    title: 'Import rate card',
+    subtitle: 'Upload a CSV (one row per item) or paste the text. Nothing goes live until you confirm.',
+    upload: 'Upload CSV',
+    orPaste: 'Or paste CSV text',
+    pastePlaceholder: 'name,rate,category,unit\nWireless mic,150.00,equipment,pcs',
+    startImport: 'Import',
+    importing: 'Importing…',
+    reviewTitle: 'Review proposed items',
+    needsReview: 'Needs review',
+    sourceText: 'Source',
+    warnings: 'Warnings',
+    confirm: 'Confirm',
+    confirmActivate: 'Activate immediately',
+    confirming: 'Confirming…',
+    confirmed: 'Imported — rate card v{n} created with {count} items.',
+    cancel: 'Cancel',
+    item: 'Item',
+    rate: 'Rate (RM)',
+    noItems: 'No items found in the file.',
+    error: 'Import failed. Check the file and try again.',
+  },
 };
 
 export type Dict = typeof en;
