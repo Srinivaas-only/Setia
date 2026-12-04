@@ -16,15 +16,44 @@ import { formatRM } from '@/lib/engine/money';
 import type { JobSpec } from '@/lib/domain/jobspec';
 
 // Inter (embedded). register() is idempotent; the TTFs ship in the
-// inter-font package's ttf/ directory (traced into the serverless bundle
-// via outputFileTracingIncludes), else falls back to Helvetica metrics.
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const inter = require('inter-font/ttf/Inter-Regular.ttf');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const interBold = require('inter-font/ttf/Inter-Bold.ttf');
-  Font.register({ family: 'Inter', fonts: [{ src: inter }, { src: interBold, fontWeight: 700 }] });
-} catch {
+// inter-font package's ttf/ directory and are traced into the serverless
+// bundle via outputFileTracingIncludes (next.config.ts). Loaded via fs at
+// runtime — webpack has no loader for binary .ttf, so require() would fail
+// the build. Falls back to Helvetica metrics if resolution misses.
+function loadInterTtf(filename: string): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require('node:path') as typeof import('node:path');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('node:fs') as typeof import('node:fs');
+    const candidates = [
+      path.resolve(__dirname, '../../node_modules/inter-font/ttf', filename), // dev/vitest (lib/pdf at repo root)
+      path.resolve(process.cwd(), 'node_modules/inter-font/ttf', filename), // serverless (traced to cwd)
+      path.resolve(__dirname, 'ttf', filename), // bundled fallback
+    ];
+    for (const c of candidates) {
+      if (fs.existsSync(c)) {
+        return fs.readFileSync(c).toString('base64');
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const interRegular = loadInterTtf('Inter-Regular.ttf');
+const interBoldTtf = loadInterTtf('Inter-Bold.ttf');
+
+if (interRegular && interBoldTtf) {
+  Font.register({
+    family: 'Inter',
+    fonts: [
+      { src: `data:font/ttf;base64,${interRegular}` },
+      { src: `data:font/ttf;base64,${interBoldTtf}`, fontWeight: 700 },
+    ],
+  });
+} else {
   Font.register({ family: 'Inter', fonts: [{ src: 'Helvetica' }, { src: 'Helvetica-Bold', fontWeight: 700 }] });
 }
 
