@@ -1,0 +1,20 @@
+{
+  "id": "s4",
+  "company": "Demo AV Co",
+  "title": "Change order — rehearsal + lorry",
+  "language": "mixed",
+  "message_date": "2026-12-04",
+  "needs_state": "mitec_v1",
+  "payment_sen": 2250000,
+  "transcript": "Bro, update for MITEC ya. Cancel the 4 follow spots, client nak tambah 2 hari rehearsal before show, and we need one 3-ton lorry on standby.",
+  "change_output": {
+    "ops": [
+      { "op": "remove_line", "target": { "line_id": "l6" }, "evidence": "Cancel the 4 follow spots", "confidence": 0.95 },
+      { "op": "set_rehearsal", "count": 2, "dates": null, "evidence": "tambah 2 hari rehearsal before show", "confidence": 0.95 },
+      { "op": "add_line", "line": { "free_text": "one 3-ton lorry on standby", "item_ref": "TRN-3T", "quantity": 1, "size": null, "days": null, "hours": null, "pax": null, "notes": null, "confidence": 0.95, "preset_id": null }, "evidence": "we need one 3-ton lorry on standby", "confidence": 0.95 }
+    ],
+    "ambiguities": [],
+    "summary_en": "Remove 4 follow spots, add 2 rehearsal days, add 3-ton lorry",
+    "summary_ms": "Buang 4 follow spot, tambah 2 hari raptai, tambah lori 3 tan"
+  }
+}

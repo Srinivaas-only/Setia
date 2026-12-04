@@ -1,0 +1,18 @@
+{
+  "id": "s6",
+  "company": "Demo Dapur",
+  "title": "Caterer change — tetamu naik 350",
+  "language": "ms",
+  "message_date": "2026-12-04",
+  "needs_state": "kenduri_v1",
+  "payment_sen": 235002,
+  "transcript": "Kak, update sikit ya. Tetamu dah naik jadi 350 orang. Yang lain sama je.",
+  "change_output": {
+    "ops": [
+      { "op": "set_pax", "pax": 350, "evidence": "Tetamu dah naik jadi 350 orang", "confidence": 0.95 }
+    ],
+    "ambiguities": [],
+    "summary_en": "Pax raised to 350",
+    "summary_ms": "Tetamu naik ke 350 orang"
+  }
+}

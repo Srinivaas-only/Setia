@@ -1,0 +1,17 @@
+{
+  "id": "s7",
+  "company": "Demo AV Co",
+  "title": "Date move — tukar ke Sabtu",
+  "language": "mixed",
+  "message_date": "2026-12-04",
+  "needs_state": "mitec_v1",
+  "transcript": "Bro, client tukar tarikh. Dinner MITEC jadi Sabtu 19 Dec, yang lain sama.",
+  "change_output": {
+    "ops": [
+      { "op": "set_show_dates", "dates": ["2026-12-19"], "evidence": "Dinner MITEC jadi Sabtu 19 Dec", "confidence": 0.95 }
+    ],
+    "ambiguities": [],
+    "summary_en": "Show date moved to Sat 19 Dec",
+    "summary_ms": "Tarikh show bertukar ke Sabtu 19 Dis"
+  }
+}
