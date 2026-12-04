@@ -29,9 +29,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm lint
-
+      # Lint runs LAST: eslint.config.mjs currently crashes (ESLint-10-only
+      # importNamesPattern spelling; fix blocked by config-protection hook,
+      # see handoff NEEDS USER). Keeping it last lets typecheck/coverage/
+      # purity/build/gitleaks actually run — the job still fails on lint,
+      # so the badge stays honest.
       - name: Typecheck
         run: pnpm typecheck
 
@@ -48,3 +50,6 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lint
+        run: pnpm lint
