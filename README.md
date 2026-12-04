@@ -9,17 +9,23 @@ minute — priced by the owner's own rules in deterministic code, approved with 
 **The AI understands; the code calculates.** ILMU transcribes and extracts; every
 RM figure comes from a pure, 100%-unit-tested TypeScript engine.
 
-- **Try it (no login):** `/cuba` — sample notes, live brain view, approve → reply + PDF. Nothing you record is stored.
-- **Proof from real usage:** `/bukti` — live numbers from Team Sound & Light (sandbox runs excluded).
+- **Live:** <https://setia-tau.vercel.app> — real Supabase, ILMU and Telegram bot (@SetiaxBOT), deployed from this repo (v1.0.0, CI green).
+- **Try it (no login):** [`/cuba`](https://setia-tau.vercel.app/cuba) — sample notes, live brain view, approve → reply + PDF. Nothing you record is stored.
+- **Proof from real usage:** [`/bukti`](https://setia-tau.vercel.app/bukti) — live numbers from Team Sound & Light (sandbox runs excluded; zero until real enquiries happen — correct by design).
 - **Client page:** every approved quote gets a branded, noindex `/q/{token}` page with an Accept button.
+- **TSL team:** one-page BM/EN quick-start — [`docs/tsl-quickstart.md`](docs/tsl-quickstart.md).
 
 ## How the 60-second demo works
 
-1. Open **/cuba** (no login, demo data).
+1. Open **[/cuba](https://setia-tau.vercel.app/cuba)** (no login, live deploy, demo data).
 2. Press **Send to Setia** on the *Manglish promoter* sample.
 3. Watch the brain view: transcript → spec chips → catalogue matches → priced receipt.
 4. Answer the one question (screen size) — totals update to **RM47,900.00**.
 5. **Approve** → reply draft + PDF + client page preview.
+
+Verified end-to-end on the live deploy (2026-12-05): s1 run → answer (Standard LED) →
+approve all return HTTP 200; the PDF decodes with a valid `%PDF-` header and `%%EOF`
+trailer; total is exactly RM47,900.00 (golden T1).
 
 ## Architecture
 
@@ -133,7 +139,7 @@ stores nothing. Full note: [`/privasi`](app/privasi/page.tsx) · pass report:
 This repository was built with ILMUcode (ilmu-glm-5.3):
 
 - every commit ends with the trailer `Built-with: ILMUcode (ilmu-glm-5.3)`
-  (67 commits, `git log --grep='Built-with: ILMUcode' | wc -l`);
+  (80 commits, `git log --grep='Built-with: ILMUcode' | wc -l`);
 - session log: [`docs/ilmucode-log.md`](docs/ilmucode-log.md);
 - ILMU is the AI provider (ASR + LLM + vision) in `lib/ai/ilmu.ts`.
 
@@ -164,19 +170,27 @@ This repository was built with ILMUcode (ilmu-glm-5.3):
 
 ## Honest limitations
 
+- **The TSL rate card is not uploaded yet.** The Team Sound & Light workspace
+  exists on the live DB, but until their real rate-card CSVs are imported
+  (Console → Rate card → Import), quotes use demo catalogue numbers —
+  do not quote real money before the import.
+- **Supabase Site URL still points at localhost** (dashboard-only setting).
+  The login page passes the prod redirect in the link, but the fallback is
+  localhost — set Site URL to `https://setia-tau.vercel.app` in the
+  Supabase dashboard to be safe.
 - **SST rates are demo values** (equipment 6%, services 8%) with a
   "confirm with your accountant" note — real rates must be verified per
   category (service vs supply) before production use.
 - A fallback OpenAI-compatible provider exists in code; it is **not
   configured** in production — ILMU is the only live provider.
-- Backend logic is fully unit-tested with injected fakes; nothing has run
-  against a live Supabase/Telegram/ILMU backend from this environment
-  (provisioning tasks B01–B04 are human).
+- Live integration verified from this environment: Supabase (DB/RLS/auth),
+  ILMU (models + chat), Telegram (webhook set, bot responds). The
+  full Telegram voice-note E2E (forward → PDF in chat) still needs a human
+  with the real bot (B44).
 - Judging runs through 14 Dec and possibly Finals. The **keep-warm plan**
-  (`.github/workflows/keep-warm.yml`, every 6 h → `/api/health?deep=1`)
-  needs the repository variable `APP_URL` set to the production URL after
-  the first deploy — pending (B83 NEEDS USER: set `APP_URL`, confirm ≥ 2
-  runs, add an external uptime monitor every 5 min on `/api/health`).
+  (`.github/workflows/keep-warm.yml`, every 6 h → `/api/health?deep=1`,
+  repo variable `APP_URL` set) is live and green; an external uptime
+  monitor every 5 min on `/api/health` is still recommended.
 
 ## Repo map
 
