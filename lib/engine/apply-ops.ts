@@ -71,9 +71,10 @@ export function applyOps(
       }
 
       case 'remove_line': {
-        if ('line_id' in op.target) {
+        const targetLineId = (op.target as { line_id?: string }).line_id;
+        if (targetLineId !== undefined) {
           const before = lines.length;
-          lines = lines.filter((l) => l.id !== op.target.line_id);
+          lines = lines.filter((l) => l.id !== targetLineId);
           if (lines.length === before) {
             // try matching by item_ref (unknown line_id path)
             rejected.push({ op, reason: 'UNKNOWN_TARGET' });
@@ -81,7 +82,7 @@ export function applyOps(
             applied.push(op);
           }
         } else {
-          const ref = op.target.item_ref;
+          const ref = (op.target as { item_ref?: string }).item_ref!;
           const has = lines.some((l) => l.item_ref === ref);
           const existsAsCompanion = Object.values(catalogue.items).some(
             (i) =>
@@ -103,10 +104,12 @@ export function applyOps(
       }
 
       case 'update_line': {
+        const updLineId = (op.target as { line_id?: string }).line_id;
+        const updItemRef = (op.target as { item_ref?: string }).item_ref;
         const idx =
-          'line_id' in op.target
-            ? lines.findIndex((l) => l.id === op.target.line_id)
-            : lines.findIndex((l) => l.item_ref === op.target.item_ref);
+          updLineId !== undefined
+            ? lines.findIndex((l) => l.id === updLineId)
+            : lines.findIndex((l) => l.item_ref === updItemRef);
         if (idx === -1) {
           rejected.push({ op, reason: 'UNKNOWN_TARGET' });
           continue;
@@ -208,8 +211,10 @@ export function applyOps(
 /** "Rehearsal on 12–13 Dec 2026" formatting (§5.8). */
 function formatRehearsalDates(dates: string[]): string {
   if (dates.length === 0) return '';
-  const [y1, m1, d1] = dates[0]!.split('-');
-  const [y2, m2, d2] = dates[dates.length - 1]!.split('-');
+  const first = dates[0]!;
+  const last = dates[dates.length - 1]!;
+  const [y1, m1, d1] = first.split('-') as [string, string, string];
+  const [y2, m2, d2] = last.split('-') as [string, string, string];
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const month = (m: string) => monthNames[Number(m) - 1] ?? m;
   if (dates.length === 1) {
