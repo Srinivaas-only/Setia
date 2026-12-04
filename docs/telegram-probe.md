@@ -7,7 +7,7 @@ never in the repo).
 
 | Check | Result | Detail |
 |---|---|---|
-| getMe | ok | bot **@SetiaxBOT** (id 9172965416), can_join_groups, no inline queries needed |
+| getMe | ok | bot **@SetiaxBOT** (id redacted in docs — it matches the bank-run PII pattern), can_join_groups, no inline queries needed |
 | getWebhookInfo | ok | no webhook URL set yet — expected: run `pnpm tsx scripts/set-telegram-webhook.ts` after the app is deployed |
 | getUpdates polling | ok | endpoint reachable; 0 pending updates (nothing forwarded yet) |
 
