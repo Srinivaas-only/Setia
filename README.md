@@ -172,8 +172,11 @@ This repository was built with ILMUcode (ilmu-glm-5.3):
 - Backend logic is fully unit-tested with injected fakes; nothing has run
   against a live Supabase/Telegram/ILMU backend from this environment
   (provisioning tasks B01–B04 are human).
-- Judging through 14 Dec + Finals; keep-warm runs every 6 h (GitHub Actions)
-  so the Supabase free tier never pauses.
+- Judging runs through 14 Dec and possibly Finals. The **keep-warm plan**
+  (`.github/workflows/keep-warm.yml`, every 6 h → `/api/health?deep=1`)
+  needs the repository variable `APP_URL` set to the production URL after
+  the first deploy — pending (B83 NEEDS USER: set `APP_URL`, confirm ≥ 2
+  runs, add an external uptime monitor every 5 min on `/api/health`).
 
 ## Repo map
 
