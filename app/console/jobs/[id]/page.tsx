@@ -19,6 +19,7 @@ import { QuoteTable } from '@/components/quote/QuoteTable';
 import { TotalsBlock } from '@/components/quote/TotalsBlock';
 import { BrainView } from '@/components/brain/BrainView';
 import { DiffView } from '@/components/diff/DiffView';
+import { CapacityCard } from '@/components/console/CapacityCard';
 import { diffQuotes, type QuoteDiff } from '@/lib/engine/diff';
 import type { QuoteResult, Tier, JobSpec } from '@/lib/engine/types';
 import { publicEnv } from '@/lib/env';
@@ -384,7 +385,64 @@ export default async function JobPage({
             )
           ) : null}
           {activeTab === 'audit' ? <ShellCard label={`${t.job.tabs.audit} — B77`} /> : null}
-          {activeTab === 'gear' ? <ShellCard label={`${t.job.tabs.gear} — B56`} /> : null}
+          {activeTab === 'gear' ? (
+            snapshot ? (
+              <div className="space-y-4">
+                {/* Gear list from the selected version */}
+                {snapshot.gear_list.length > 0 ? (
+                  <section className="rounded-xl border border-slate-200 bg-white p-4">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.job.tabs.gear}</h3>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {snapshot.gear_list.map((g) => (
+                          <tr key={g.code} className="border-b border-slate-100 last:border-0">
+                            <td className="py-1.5 text-slate-700">{g.name}</td>
+                            <td className="py-1.5 text-right tabular-nums font-medium text-slate-900">
+                              {g.quantity} <span className="text-xs font-normal text-slate-500">{g.unit_label}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
+                ) : null}
+
+                {/* Crew call per date */}
+                {snapshot.crew_list.length > 0 ? (
+                  <section className="rounded-xl border border-slate-200 bg-white p-4">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t.job.quote.category.crew}</h3>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {snapshot.crew_list.map((c) => (
+                          <tr key={c.code} className="border-b border-slate-100 last:border-0">
+                            <td className="py-1.5 text-slate-700">{c.name}</td>
+                            <td className="py-1.5 text-right tabular-nums text-slate-600">
+                              {c.quantity} × {c.show_days + c.rehearsal_days} {t.job.header.rehearsal.toLowerCase() === 'raptai' ? 'hari' : 'days'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
+                ) : null}
+
+                <CapacityCard
+                  jobId={job.id}
+                  report={snapshot.capacity}
+                  strings={{
+                    title: t.job.header.clashBadge,
+                    draftSubrental: 'Draft sub-rental request',
+                    copy: t.common.copy,
+                    copied: t.common.copied,
+                    subrentCost: 'Est. cost',
+                    status: { ok: 'ok', tight: 'tight', tentative_conflict: 'tentative', clash: 'clash' },
+                  }}
+                />
+              </div>
+            ) : (
+              <ShellCard label={t.job.tabs.gear} />
+            )
+          ) : null}
         </div>
 
         <aside>
