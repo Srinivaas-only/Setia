@@ -11,12 +11,11 @@
  * Every rule line carries a real category so SST follows it.
  */
 
-import type { QuoteLine, QuoteTotals, RuleSet, Warning } from './types';
+import type { QuoteLine, QuoteTotals, RuleSet, Warning, Catalogue, ResolvedLine } from './types';
 import type { JobSpec } from '../domain/jobspec';
-import { applyBps, formatBps } from './money';
+import { applyBps, formatBps, roundHalfUp as roundHalfUpFn } from './money';
 import { isWeekday } from './dates';
-import { explainRehearsal, explainSurcharge, explainMinimum } from './explain';
-import type { Catalogue } from './types';
+import { explainRehearsal, explainSurcharge, explainMinimum, explainLineFor } from './explain';
 
 type PricedLine = {
   line: import('./types').ResolvedLine;
@@ -167,7 +166,7 @@ export function applyLineRules(
         unit_rate_sen: 0,
         gross_sen: amount,
         discount_sen: 0,
-        diff_bps: 0,
+        discount_bps: 0,
         amount_sen: amount,
         cost_sen: null,
         origin: 'rule',
@@ -228,7 +227,7 @@ export function computeTotals(
   lines: QuoteLine[],
   rules: RuleSet,
   subtotal_sen: number,
-  discount_total_sen: 0,
+  discount_total_sen: number,
   payments_sen: number[],
   warnings: Warning[],
   catalogue?: Catalogue,
@@ -345,15 +344,11 @@ function roundTo(x: number, u: number): number {
   return roundHalfUpFn(x, u) * u;
 }
 
-import { roundHalfUp as roundHalfUpFn } from './money';
-
 // Item-line explanation helper lives here to avoid a circular import with explain.ts
 function explainItemLine(
   l: QuoteLine,
-  line: import('./types').ResolvedLine,
+  line: ResolvedLine,
   show_days: number,
 ): { en: string; ms?: string } {
   return explainLineFor(l, line, show_days);
 }
-
-import { explainLineFor } from './explain';

@@ -23,7 +23,7 @@ import { expandCompanions } from './companions';
 import { selectTier } from './tiers';
 import { applyLineRules } from './rules';
 import { computeTotals } from './rules';
-import { explainLine } from './explain';
+import { explainLineFor as explainLine } from './explain';
 import { evaluateMargin } from './margin';
 
 export function priceQuote(input: {
@@ -222,7 +222,14 @@ export function priceQuote(input: {
   const discount_total_sen = lines.reduce((a, l) => a + l.discount_sen, 0);
 
   // ---- Steps 12–15 (SST, deposit, balance) — rules.ts B18 ----
-  const totals = computeTotals(lines, rules, subtotal_sen, discount_total_sen, payments_sen, warnings);
+  const totals = computeTotals(
+    lines,
+    rules,
+    subtotal_sen,
+    discount_total_sen as number,
+    payments_sen,
+    warnings,
+  );
 
   // ---- Step 16: ordering ----
   lines.sort((a, b) => {
