@@ -21,10 +21,9 @@ const nextConfig: NextConfig = {
   // TECH §6.1). __dirname resolves inside .next/server; the fixture files
   // live at the project root and must be traced into the serverless bundle
   // (on Vercel, cwd-only lookups miss them → EXTRACTION_FAILED for samples).
+  // (PDF fonts need no tracing: they are embedded in lib/pdf/inter-fonts.ts.)
   outputFileTracingIncludes: {
-    '/api/sandbox/**': ['./fixtures/sandbox/**', './node_modules/inter-font/ttf/**'],
-    '/api/jobs/*/approve': ['./node_modules/inter-font/ttf/**'],
-    '/api/quotes/*/pdf': ['./node_modules/inter-font/ttf/**'],
+    '/api/sandbox/**': ['./fixtures/sandbox/**'],
   },
   async headers() {
     return [
