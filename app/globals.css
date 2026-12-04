@@ -62,3 +62,38 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* ---- Brain view keyframes (TECH §9.1, B48) ---- */
+@keyframes brain-wave-draw {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes brain-chip-pop {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes brain-arrow-in {
+  from { transform: translateX(-8px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes brain-receipt-feed {
+  from { transform: translateY(-10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes brain-badge-flip {
+  from { transform: rotateX(90deg); opacity: 0; }
+  to { transform: rotateX(0); opacity: 1; }
+}
+@keyframes brain-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* prefers-reduced-motion: no motion, stages appear with ≤150 ms fades (§9.1) */
+@media (prefers-reduced-motion: reduce) {
+  .brain-reduced,
+  .brain-reduced * {
+    animation: brain-fade 120ms ease-out both !important;
+    transition: none !important;
+  }
+}
