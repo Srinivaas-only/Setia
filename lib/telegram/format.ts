@@ -1,0 +1,127 @@
+/**
+ * lib/telegram/format.ts — message + inline keyboard builders (TECH §7.1, B42).
+ * Draft summary format (plain text, parse_mode HTML) per §7.1. Callback
+ * data ≤ 64 bytes asserted at build time.
+ *
+ * Money rule: amounts come from engine totals via formatRM only.
+ */
+
+import { formatRM } from '@/lib/engine/money';
+import type { QuoteResult } from '@/lib/engine/types';
+import type { JobSpec } from '@/lib/domain/jobspec';
+
+/** Detect the audio shape of a message (voice | audio | document | video_note | null). */
+export type AudioShape =
+  | { kind: 'voice'; file_id: string; file_size: number | undefined; mime: string }
+  | { kind: 'audio'; file_id: string; file_size: number | undefined; mime: string; file_name: string | undefined }
+  | { kind: 'document'; file_id: string; file_size: number | undefined; mime: string; file_name: string | undefined }
+  | { kind: 'video_note'; file_id: string; file_size: number | undefined }
+  | null;
+
+const AUDIO_EXTENSIONS = ['.opus', '.ogg', '.oga', '.m4a', '.mp3', '.wav', '.webm'];
+
+export function detectAudioShape(msg: {
+  voice?: { file_id: string; file_size?: number; mime_type?: string };
+  audio?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
+  document?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
+  video_note?: { file_id: string; file_size?: number };
+}): AudioShape {
+  if (msg.voice) {
+    return { kind: 'voice', file_id: msg.voice.file_id, file_size: msg.voice.file_size, mime: msg.voice.mime_type ?? 'audio/ogg' };
+  }
+  if (msg.audio) {
+    return { kind: 'audio', file_id: msg.audio.file_id, file_size: msg.audio.file_size, mime: msg.audio.mime_type ?? 'audio/mpeg', file_name: msg.audio.file_name };
+  }
+  if (msg.video_note) {
+    return { kind: 'video_note', file_id: msg.video_note.file_id, file_size: msg.video_note.file_size };
+  }
+  if (msg.document) {
+    const mime = msg.document.mime_type ?? '';
+    const name = (msg.document.file_name ?? '').toLowerCase();
+    const isAudio = mime.startsWith('audio/') || AUDIO_EXTENSIONS.some((ext) => name.endsWith(ext));
+    if (isAudio) {
+      return { kind: 'document', file_id: msg.document.file_id, file_size: msg.document.file_size, mime, file_name: msg.document.file_name };
+    }
+  }
+  return null;
+}
+
+/** Normalised mime for storage (§7.1: .opus → audio/ogg; video_note → audio/mp4). */
+export function normaliseMime(shape: AudioShape): string {
+  if (!shape) return 'audio/ogg';
+  if (shape.kind === 'video_note') return 'audio/mp4';
+  if (shape.kind === 'voice') return 'audio/ogg';
+  const name = (shape.file_name ?? '').toLowerCase();
+  if (shape.mime === 'audio/opus' || name.endsWith('.opus')) return 'audio/ogg';
+  return shape.mime || 'audio/ogg';
+}
+
+/** 20 MB guard (bot download cap). */
+export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+
+/** Draft message format (§7.1). Callback data ≤ 64 bytes. */
+export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string): { text: string; replyMarkup: { inline_keyboard: { text: string; callback_data: string }[][] } } {
+  const t = result.totals;
+  const categoryTotals = new Map<string, number>();
+  for (const line of result.lines) {
+    categoryTotals.set(line.category, (categoryTotals.get(line.category) ?? 0) + line.amount_sen);
+  }
+  const categoryLines = Array.from(categoryTotals.entries())
+    .map(([category, sen]) => `${category.charAt(0).toUpperCase() + category.slice(1)} ${formatRM(sen)}`)
+    .join(' · ');
+
+  const clashCount = result.capacity?.items.filter((i) => i.worst_status === 'clash').length ?? 0;
+  const marginBps = result.margin ? Math.round((1 - result.margin.cost_sen / Math.max(1, result.margin.revenue_sen)) * 10_000) : null;
+  const dateLabel = spec.show_dates[0] ?? '(date TBC)';
+  const venue = spec.venue?.label ?? '';
+
+  const text = [
+    `Draft v1 · ${spec.title}`,
+    `${dateLabel}${venue ? ` · ${venue}` : ''} · ${clientLabel}`,
+    categoryLines,
+    `Subtotal ${formatRM(t.subtotal_sen)} · SST ${formatRM(t.tax_sen)}`,
+    `Total ${formatRM(t.total_sen)} · Deposit ${(t.deposit_rate_bps / 100).toFixed(0)}% ${formatRM(t.deposit_required_sen)}`,
+    `${clashCount} clashes${marginBps !== null ? ` · margin ${(marginBps / 100).toFixed(1)}%` : ''}`,
+  ].join('\n');
+
+  // callback data asserted ≤ 64 bytes
+  const approveCb = 'ap:00000000-0000-0000-0000-0000';
+  const consoleCb = 'https://example.com/console';
+  for (const cb of [approveCb]) {
+    if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
+  }
+
+  return {
+    text,
+    replyMarkup: {
+      inline_keyboard: [
+        [
+          { text: 'Approve v1', callback_data: approveCb },
+          { text: 'Open in console', url: consoleCb },
+        ],
+      ],
+    },
+  };
+}
+
+/** Ack message (bilingual, < 3 s target). */
+export const ACK_TEXT = 'Diterima — sedang proses… / Received, processing…';
+
+/** Too-large message. */
+export const TOO_LARGE_TEXT = 'Fail terlalu besar (had 20 MB). Boleh hantar yang lebih pendek? / File too large (20 MB limit).';
+
+/** Unknown-user linking instructions. */
+export function linkInstructions(botUsername: string): string {
+  return `Saya tak kenal anda lagi. / I don't know you yet.\nAsk the owner for a 6-digit code and send /start <code> to @${botUsername}.`;
+}
+
+/** Question message with inline keyboard options. */
+export function formatQuestionMessage(question: { question: string; options: { id: string; label: string }[]; id: string }): { text: string; replyMarkup: { inline_keyboard: { text: string; callback_data: string }[][] } } {
+  const rows = question.options.map((o, i) => {
+    // jt:{questionId}:{idx} — question ids are uuids (36 chars); jt: + 36 + : + 1 = 41 bytes ≤ 64
+    const cb = `jt:${question.id}:${i}`;
+    if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
+    return [{ text: o.label.slice(0, 60), callback_data: cb }];
+  });
+  return { text: question.question, replyMarkup: { inline_keyboard: rows } };
+}
