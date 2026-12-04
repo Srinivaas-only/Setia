@@ -122,3 +122,71 @@ describe('buildImportProposalFromCsv (B78)', () => {
     expect(p.warnings.length).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// B79: photo import via vision — mock provider drives the extraction
+
+import { extractRatecardFromImage, itemCodeFromName } from '../ratecard-import';
+import type { AIProvider } from '../provider';
+
+const visionProvider = (json: string): AIProvider => ({
+  name: 'fake-vision',
+  capabilities: { asr: false, vision: true, jsonMode: true, acceptsAudio: [] },
+  transcribe: async () => { throw new Error('unused'); },
+  complete: async () => ({ text: json }),
+  completeVision: async () => ({ text: json }),
+});
+
+describe('extractRatecardFromImage (B79)', () => {
+  it('converts vision output to a proposal; EVERY row needs_review', async () => {
+    const json = JSON.stringify({
+      items: [
+        { name: 'Wireless mic', price_rm: '150.00', unit_type: 'per_day', unit_label: 'pcs', source_text: 'Wireless mic 150.00' },
+        { name: 'Line array', price_rm: 'RM3,500.00', unit_type: 'per_day', unit_label: 'set', source_text: 'Line array RM3,500' },
+      ],
+      inventory: [{ name: 'Mic', quantity: 12 }],
+      rules_guess: [],
+    });
+    const res = await extractRatecardFromImage({ bytes: new Uint8Array([1]), mime: 'image/jpeg' }, visionProvider(json));
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.items).toHaveLength(2);
+    expect(res.items.every((i) => i.needs_review)).toBe(true); // §6.8: EVERY row
+    expect(res.items[0]!.rate_sen).toBe(15_000);
+    expect(res.items[1]!.rate_sen).toBe(350_000);
+    expect(res.items[0]!.code).toMatch(/^[A-Z0-9-]{2,20}$/);
+    expect(res.inventory).toHaveLength(1);
+    expect(res.inventory[0]!.quantity_owned).toBe(12);
+  });
+
+  it('flags unparsable prices in warnings, keeps the row', async () => {
+    const json = JSON.stringify({ items: [{ name: 'Mystery item', price_rm: 'call us' }], inventory: [], rules_guess: [] });
+    const res = await extractRatecardFromImage({ bytes: new Uint8Array([1]), mime: 'image/jpeg' }, visionProvider(json));
+    expect('error' in res).toBe(false);
+    if ('error' in res) return;
+    expect(res.items[0]!.rate_sen).toBe(0);
+    expect(res.warnings.length).toBe(1);
+  });
+
+  it('no vision capability → VISION_FAILED', async () => {
+    const res = await extractRatecardFromImage(
+      { bytes: new Uint8Array([1]), mime: 'image/jpeg' },
+      { name: 'no-vision', capabilities: { asr: false, vision: false, jsonMode: false, acceptsAudio: [] }, transcribe: async () => ({ text: '', language: null, segments: [], provider: 'x', duration_s: null }), complete: async () => ({ text: '' }) },
+    );
+    expect('error' in res).toBe(true);
+  });
+});
+
+describe('itemCodeFromName (B79)', () => {
+  it('slugifies, uppercases, caps at 20 chars', () => {
+    const taken = new Set<string>();
+    expect(itemCodeFromName('Wireless Handheld Mic', taken)).toBe('WIRELESS-HANDHELD-MI');
+    expect(itemCodeFromName('PA system (big)', taken)).toBe('PA-SYSTEM-BIG');
+  });
+  it('uniquifies duplicates', () => {
+    const taken = new Set<string>();
+    const a = itemCodeFromName('Mic', taken);
+    const b = itemCodeFromName('Mic', taken);
+    expect(a).not.toBe(b);
+  });
+});

@@ -14,7 +14,11 @@
  */
 
 import Papa from 'papaparse';
+import { z } from 'zod';
 import type { Catalogue, RuleSet } from '../engine/types';
+import type { AIProvider } from './provider';
+import { completeJSON } from './json';
+import { buildRatecardImportMessages } from './prompts/ratecard-import';
 
 /** "RM1,234.50" → 123450; "1,234.50" → 123450; "9.50" → 950; "" → null. */
 export function parseRM(s: string | undefined | null): number | null {
@@ -384,4 +388,108 @@ export function buildImportProposalFromCsv(text: string): ImportProposal {
   if (items.length === 0) warnings.push('No data rows found — check the header row.');
 
   return { items, inventory: [], rules_guess: [], warnings };
+}
+
+// ---------------------------------------------------------------------------
+// Photo / pasted-text import (TECH §6.8, B79): ilmu-vision-v1.3 extracts
+// the price list; CODE converts RM → sen, assigns codes, and marks every
+// item needs_review (nothing live until the owner confirms).
+
+const VisionItem = z.object({
+  name: z.string().min(1).max(120),
+  category_guess: z.string().max(40).optional(),
+  unit_type: z.enum(['per_day', 'per_unit', 'per_pax', 'flat', 'per_hour']).optional(),
+  unit_label: z.string().max(20).optional(),
+  price_rm: z.string().max(40).optional(),
+  tiers: z.array(z.object({
+    label: z.string().max(12),
+    min: z.number().int().min(0).optional(),
+    max: z.number().int().min(0).nullable().optional(),
+    price_rm: z.string().max(40).optional(),
+  })).max(10).default([]),
+  aliases_guess: z.array(z.string().max(60)).max(20).default([]),
+  needs_review: z.boolean().optional(),
+  source_text: z.string().max(200).optional(),
+});
+
+const VisionOutput = z.object({
+  items: z.array(VisionItem).max(500).default([]),
+  inventory: z.array(z.object({ name: z.string().min(1).max(120), quantity: z.number().int().min(0) })).max(200).default([]),
+  rules_guess: z.array(z.object({ kind: z.string().max(40), text: z.string().max(200) })).max(20).default([]),
+});
+
+/** slugify(name).toUpperCase().slice(0,20), unique per import (TECH §6.8). */
+export function itemCodeFromName(name: string, taken: Set<string>): string {
+  const slug = name.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
+  let code = slug || 'ITEM';
+  let n = 2;
+  while (taken.has(code)) {
+    code = `${slug.slice(0, 18)}-${n}`;
+    n += 1;
+  }
+  taken.add(code);
+  return code;
+}
+
+/**
+ * Extract a price list from a PHOTO (image bytes) via the vision model, or
+ * from pasted text via the LLM. Every item is needs_review; RM strings are
+ * converted to sen by code (parseRM), never by the model.
+ */
+export async function extractRatecardFromImage(
+  image: { bytes: Uint8Array; mime: string },
+  provider: AIProvider,
+): Promise<ImportProposal | { error: 'VISION_FAILED'; detail: string }> {
+  if (!provider.capabilities.vision) {
+    return { error: 'VISION_FAILED', detail: 'provider has no vision capability' };
+  }
+  const messages = buildRatecardImportMessages();
+  const visionFn = provider.completeVision;
+  if (!visionFn) {
+    return { error: 'VISION_FAILED', detail: 'provider has no vision endpoint' };
+  }
+  const res = await visionFn(messages, image, { purpose: 'ratecard_import', temperature: 0 });
+  const passthrough: AIProvider = {
+    name: 'vision-passthrough',
+    capabilities: { asr: false, vision: false, jsonMode: false, acceptsAudio: [] },
+    transcribe: async () => { throw new Error('unused'); },
+    complete: async () => ({ text: res.text }),
+  };
+  const out = await completeJSON(VisionOutput, [{ role: 'user', content: res.text }], { purpose: 'ratecard_import', temperature: 0 }, passthrough);
+  if (!out.ok) {
+    return { error: 'VISION_FAILED', detail: 'model output failed validation' };
+  }
+
+  const taken = new Set<string>();
+  const items: ImportProposalItem[] = out.data.items.map((it) => {
+    const rate_sen = parseRM(it.price_rm);
+    return {
+      temp_id: `t${taken.size + 1}`,
+      code: itemCodeFromName(it.name, taken),
+      name: it.name,
+      category: it.category_guess || 'equipment',
+      unit_type: it.unit_type ?? 'per_unit',
+      unit_label: it.unit_label ?? 'unit',
+      rate_sen: rate_sen ?? 0,
+      cost_sen: null,
+      tiers: it.tiers
+        .filter((t) => parseRM(t.price_rm) !== null)
+        .map((t) => ({ label: t.label, min: t.min ?? 0, max: t.max ?? null, rate_sen: parseRM(t.price_rm) ?? 0 })),
+      aliases: it.aliases_guess,
+      needs_review: true, // EVERY vision row needs review (§6.8)
+      source_text: it.source_text ?? it.name,
+    };
+  });
+
+  const warnings: string[] = [];
+  for (const it of items) {
+    if (it.rate_sen === 0) warnings.push(`"${it.name}": price missing or unparsable — needs review.`);
+  }
+
+  return {
+    items,
+    inventory: out.data.inventory.map((inv, i) => ({ temp_id: `i${i + 1}`, code: itemCodeFromName(inv.name, taken), name: inv.name, quantity_owned: inv.quantity })),
+    rules_guess: out.data.rules_guess.map((r) => ({ kind: r.kind, text: r.text })),
+    warnings,
+  };
 }

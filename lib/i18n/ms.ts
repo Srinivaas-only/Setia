@@ -249,7 +249,7 @@ export const ms: Dict = {
   },
   ratecardImport: {
     title: 'Import rate card',
-    subtitle: 'Muat naik CSV (satu baris per item) atau tampal teks. Tiada apa-apa aktif sehingga anda sahkan.',
+    subtitle: 'Muat naik CSV, gambar senarai harga anda, atau tampal teks. Tiada apa-apa aktif sehingga anda sahkan. Gambar disemak baris demi baris sebelum disimpan.',
     upload: 'Muat naik CSV',
     orPaste: 'Atau tampal teks CSV',
     pastePlaceholder: 'name,rate,category,unit\nMic wireless,150.00,peralatan,pcs',

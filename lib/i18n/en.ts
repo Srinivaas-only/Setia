@@ -248,7 +248,7 @@ export const en = {
   },
   ratecardImport: {
     title: 'Import rate card',
-    subtitle: 'Upload a CSV (one row per item) or paste the text. Nothing goes live until you confirm.',
+    subtitle: 'Upload a CSV, photograph your price list, or paste the text. Nothing goes live until you confirm. Photos are checked line by line before anything is saved.',
     upload: 'Upload CSV',
     orPaste: 'Or paste CSV text',
     pastePlaceholder: 'name,rate,category,unit\nWireless mic,150.00,equipment,pcs',

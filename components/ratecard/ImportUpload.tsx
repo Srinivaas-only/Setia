@@ -1,6 +1,8 @@
 /**
- * components/ratecard/ImportUpload.tsx — CSV upload / paste entry point
- * (TECH §7.11/§8.6, B78). POSTs multipart or { text } to
+ * components/ratecard/ImportUpload.tsx — CSV / photo upload / paste entry
+ * point (TECH §7.11/§8.6, B78/B79). Photos are downsized IN THE BROWSER
+ * to ≤ 2,000 px and ≤ 2 MB (Vercel body cap 4.5 MB; server re-checks
+ * 4 MB) before upload. POSTs multipart or { text } to
  * /api/workspaces/:id/ratecard/import, then redirects to the review page.
  */
 
@@ -11,6 +13,39 @@ import { useRouter } from 'next/navigation';
 import { FileUp } from 'lucide-react';
 import type { Dict } from '@/lib/i18n';
 
+const MAX_DIM = 2_000;
+const MAX_BYTES = 2_000_000;
+
+/** Downscale an image file in the browser (≤ 2,000 px, ≤ 2 MB, JPEG). */
+async function downscaleImage(file: File): Promise<File> {
+  if (file.type !== 'image/jpeg' && file.type !== 'image/png' && file.type !== 'image/webp') return file;
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return file;
+  try {
+    const scale = Math.min(1, MAX_DIM / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const toBlob = (quality: number): Promise<Blob | null> =>
+      new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality));
+    let q = 0.9;
+    let blob = await toBlob(q);
+    while (blob && blob.size > MAX_BYTES && q > 0.4) {
+      q -= 0.15;
+      blob = await toBlob(q);
+    }
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function ImportUpload({ workspaceId, strings }: {
   workspaceId: string;
   strings: Dict['ratecardImport'];
@@ -19,15 +54,17 @@ export function ImportUpload({ workspaceId, strings }: {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [hasFile, setHasFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const go = async (): Promise<void> => {
     setBusy(true);
     setError(null);
     try {
-      const file = fileRef.current?.files?.[0];
+      const picked = fileRef.current?.files?.[0];
       let res: Response;
-      if (file) {
+      if (picked) {
+        const file = await downscaleImage(picked);
         const fd = new FormData();
         fd.set('file', file);
         res = await fetch(`/api/workspaces/${workspaceId}/ratecard/import`, { method: 'POST', body: fd });
@@ -58,9 +95,10 @@ export function ImportUpload({ workspaceId, strings }: {
       <input
         ref={fileRef}
         type="file"
-        accept=".csv,text/csv"
+        accept=".csv,text/csv,image/jpeg,image/png,image/webp"
         className="mb-3 w-full text-sm"
         aria-label={strings.upload}
+        onChange={() => setHasFile(true)}
       />
       <p className="mb-1 text-xs font-medium text-slate-600">{strings.orPaste}</p>
       <textarea
@@ -72,7 +110,7 @@ export function ImportUpload({ workspaceId, strings }: {
       />
       <button
         type="button"
-        disabled={busy || (!fileRef.current?.files?.[0] && text.trim().length === 0)}
+        disabled={busy || (!hasFile && text.trim().length === 0)}
         onClick={() => void go()}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
       >
