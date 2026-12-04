@@ -1,0 +1,21 @@
+# Minimal Supabase local-dev config (B08).
+# The full production project is provisioned by hand (B01–B04, human tasks);
+# this file only makes `supabase start` / `supabase db reset` work locally.
+
+project_id = "setia"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "private"]
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+file_size_limit = "25MiB"
