@@ -17,6 +17,7 @@ import { JobHeader } from '@/components/console/JobHeader';
 import { ActionRail } from '@/components/console/ActionRail';
 import { QuoteTable } from '@/components/quote/QuoteTable';
 import { TotalsBlock } from '@/components/quote/TotalsBlock';
+import { BrainView } from '@/components/brain/BrainView';
 import type { QuoteResult, Tier, JobSpec } from '@/lib/engine/types';
 import { publicEnv } from '@/lib/env';
 
@@ -38,6 +39,39 @@ type QuestionRow = {
 type PaymentRow = { amount_sen: number; kind: string; received_on: string };
 
 type ApprovalRow = { reply_draft: string | null; quote_version_id: string };
+
+type RunEventRow = { seq: number; type: string; payload: Record<string, unknown> };
+
+async function loadBrainReplay(jobId: string, versionRow: VersionRow): Promise<Parameters<typeof BrainView>[0]['events']> {
+  // replay: pipeline_run_events of the run that produced this version.
+  // quote_versions.inbound_message_id links via pipeline_runs; fall back to
+  // the job's most recent done run for the version's timeframe.
+  const db = getAdminClient();
+  const { data: runs } = await db
+    .from('pipeline_runs')
+    .select('id, status, created_at')
+    .eq('job_id', jobId)
+    .order('created_at', { ascending: false })
+    .limit(10);
+  const runList = (runs ?? []) as { id: string; status: string; created_at: string }[];
+  for (const run of runList) {
+    const { data: evRows } = await db
+      .from('pipeline_run_events')
+      .select('seq, type, payload')
+      .eq('run_id', run.id)
+      .order('seq', { ascending: true })
+      .limit(400);
+    const events = ((evRows ?? []) as RunEventRow[]).map((r) => ({ type: r.type, ...r.payload } as Parameters<typeof BrainView>[0]['events'][number]));
+    if (events.some((e) => 'quote_version_id' in e && (e as { quote_version_id?: string }).quote_version_id === versionRow.id)) {
+      return events;
+    }
+    if (events.some((e) => e.type === 'price.totals')) {
+      // the version may predate run linkage; use the newest run with a receipt
+      return events;
+    }
+  }
+  return [];
+}
 
 type JobRow = {
   id: string;
@@ -209,6 +243,11 @@ export default async function JobPage({
 
   const loaded = await loadJobPage(id, v ?? null);
   if (!loaded) notFound();
+  const activeTabParam = TABS.includes(tab as Tab) ? tab : 'quote';
+
+  // Brain tab: replay the run events that produced the selected version (B49)
+  const brainEvents =
+    activeTabParam === 'brain' && loaded.versions.length > 0 ? await loadBrainReplay(id, loaded.selected) : [];
 
   const { job, versions, selected, openQuestion, payments, approval, tiersByCode } = loaded;
   const snapshot = selected.snapshot;
@@ -277,7 +316,33 @@ export default async function JobPage({
             )
           ) : null}
 
-          {activeTab === 'brain' ? <ShellCard label={`${t.job.tabs.brain} — B48/B49`} /> : null}
+          {activeTab === 'brain' ? (
+            brainEvents.length > 0 ? (
+              <div className="brain-reduced">
+                <BrainView
+                  events={brainEvents}
+                  strings={{
+                    transcript: 'Transcript',
+                    spec: 'What Setia understood',
+                    match: 'Matched to rate card',
+                    receipt: 'Quote',
+                    capacity: 'Gear check',
+                    question: 'Question',
+                    ready: 'Draft ready',
+                    error: 'Run failed',
+                    skip: 'Skip',
+                    receiptSubtotal: t.common.subtotal,
+                    receiptTotal: t.common.total,
+                    receiptDeposit: t.common.deposit,
+                    receiptAutoTag: t.job.quote.autoTag,
+                    receiptUnpriced: t.job.quote.unpriced,
+                  }}
+                />
+              </div>
+            ) : (
+              <ShellCard label={t.job.tabs.brain} />
+            )
+          ) : null}
           {activeTab === 'diff' ? <ShellCard label={`${t.job.tabs.diff} — B55`} /> : null}
           {activeTab === 'audit' ? <ShellCard label={`${t.job.tabs.audit} — B77`} /> : null}
           {activeTab === 'gear' ? <ShellCard label={`${t.job.tabs.gear} — B56`} /> : null}

@@ -1,7 +1,9 @@
 /**
  * components/console/NewNoteSheet.tsx — record / upload / paste text →
- * POST /api/ingest (TECH §8.3, B46). On 202, navigates to the job (stream
- * URL shown while the run executes).
+ * POST /api/ingest (TECH §8.3, B46; live brain view B49). On 202, the sheet
+ * switches to a live BrainView driven by the SSE stream (fetch +
+ * eventsource-parser via useRunStream); the question/draft-ready outcomes
+ * offer navigation to the job.
  */
 
 'use client';
@@ -9,12 +11,50 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Recorder } from '@/components/sandbox/Recorder';
+import { BrainView } from '@/components/brain/BrainView';
+import { useRunStream } from '@/lib/brain/useRunStream';
 
 export type NewNoteSheetProps = {
   workspaceId: string;
 };
 
-type Mode = 'closed' | 'record' | 'upload' | 'text';
+type Mode = 'closed' | 'record' | 'upload' | 'text' | 'brain';
+
+const BRAINT = {
+  transcript: 'Transcript',
+  spec: 'What Setia understood',
+  match: 'Matched to rate card',
+  receipt: 'Quote',
+  capacity: 'Gear check',
+  question: 'Question',
+  ready: 'Draft ready — approve when you are.',
+  error: 'Run failed',
+  skip: 'Skip',
+  receiptSubtotal: 'Subtotal',
+  receiptTotal: 'Total',
+  receiptDeposit: 'Deposit',
+  receiptAutoTag: 'auto',
+  receiptUnpriced: 'needs your answer',
+};
+
+function LiveBrain({ streamUrl }: { streamUrl: string }): React.ReactElement {
+  const { events, done, error } = useRunStream(streamUrl);
+  const draftReady = events.find((e) => e.type === 'draft.ready');
+  return (
+    <div className="space-y-3">
+      <BrainView events={events} strings={BRAINT} />
+      {done && !error ? (
+        <a
+          href="/console"
+          className="block rounded-lg bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white hover:bg-slate-800"
+        >
+          {draftReady ? 'Open inbox' : 'Done'}
+        </a>
+      ) : null}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+    </div>
+  );
+}
 
 export function NewNoteSheet({ workspaceId }: NewNoteSheetProps): React.ReactElement {
   const router = useRouter();
@@ -22,6 +62,7 @@ export function NewNoteSheet({ workspaceId }: NewNoteSheetProps): React.ReactEle
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [streamUrl, setStreamUrl] = useState<string | null>(null);
 
   async function ingest(formData: FormData): Promise<void> {
     setBusy(true);
@@ -33,11 +74,12 @@ export function NewNoteSheet({ workspaceId }: NewNoteSheetProps): React.ReactEle
         setError(body.error?.message ?? `Failed (${res.status})`);
         return;
       }
-      // navigate to the run stream; the job page opens from the stream
+      // live brain view (B49): stream the run inside the sheet
       if (body.stream_url) {
-        router.push(`/console/runs/${body.run_id}`);
+        setStreamUrl(body.stream_url);
+        setMode('brain');
+        router.refresh();
       }
-      setMode('closed');
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -75,13 +117,18 @@ export function NewNoteSheet({ workspaceId }: NewNoteSheetProps): React.ReactEle
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 md:items-center">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">New note</h2>
           <button type="button" onClick={() => setMode('closed')} className="text-slate-400 hover:text-slate-600">
             ✕
           </button>
         </div>
+
+        {mode === 'brain' && streamUrl ? <LiveBrain streamUrl={streamUrl} /> : null}
+
+        {mode !== 'brain' ? (
+        <>
         <div className="mb-4 flex gap-2 text-sm">
           {(['record', 'upload', 'text'] as const).map((m) => (
             <button
@@ -132,6 +179,8 @@ export function NewNoteSheet({ workspaceId }: NewNoteSheetProps): React.ReactEle
 
         {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
         {busy ? <p className="mt-3 text-sm text-slate-500">Processing…</p> : null}
+        </>
+        ) : null}
       </div>
     </div>
   );
