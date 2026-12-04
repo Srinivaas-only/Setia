@@ -1,0 +1,11 @@
+# Fixed decisions (all agents must follow)
+- App: Next.js 15 (App Router, TypeScript strict), Tailwind + shadcn/ui, Framer Motion (brain view animation). Deployed on Vercel.
+- DB/Auth/Storage: Supabase (Postgres + Row Level Security for multi-tenant workspaces, Auth via email magic link for owners, Storage for PDFs and temp audio).
+- Channels: (1) Web app (owner console + public "Cuba Setia" sandbox at /cuba), (2) Telegram bot via webhook (grammY) for owners forwarding voice notes. NO WhatsApp Business API.
+- AI: ILMU API (YTL AI Labs) for speech-to-text and LLM extraction / question / reply drafting. Wrap behind a provider interface (lib/ai/provider.ts) so a fallback can be swapped in via env if ILMU speech is unavailable. Structured output validated with Zod.
+- Engine: pure TypeScript, no AI, in lib/engine/ (pricing, SST, deposit/balance, capacity/clash, diff). Money in integer sen. 100% unit-tested with Vitest.
+- PDF: @react-pdf/renderer. Tests: Vitest (unit), Playwright (e2e smoke). CI: GitHub Actions.
+- Multi-tenant: every row has workspace_id; RLS enforces isolation. Two seeded demo workspaces: "Demo AV Co" (sound/lighting/LED) and "Demo Dapur" (caterer). Real user workspace: Team Sound & Light (TSL).
+- Privacy: store transcripts, delete raw audio after transcription (except judge sandbox uploads which are never stored). No IC, phone numbers, bank details.
+- Timeline: build 4 Dec (today, ~5am MYT) to 8 Dec 2026; submit by 10:30am MYT 8 Dec. Real user TSL usage by 6 Dec; video locked 7 Dec.
+- The builder is an AI coding agent (ILMUcode) driven by a student team; plan must be explicit and copy-pasteable.

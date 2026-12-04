@@ -1,0 +1,20 @@
+name: Keep warm
+
+# Supabase free projects pause after 7 idle days; judging runs through 14 Dec
+# and possibly Finals. This workflow touches the DB every 6 hours (NFR-8,
+# TECH §7.12). APP_URL is a repository *variable* (not a secret).
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  keep-warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health (deep)
+        run: |
+          curl -fsS --max-time 30 "${{ vars.APP_URL }}/api/health?deep=1" || {
+            echo "::warning::keep-warm ping failed"
+            exit 1
+          }

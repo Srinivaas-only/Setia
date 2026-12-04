@@ -1,0 +1,58 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# testing
+coverage/
+
+# next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# env files — secrets never in the repo
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# audio — NEVER commit real client voice notes (TECH §11.3)
+# team-voiced sandbox samples in public/samples/ are the only committed audio
+*.ogg
+*.oga
+*.opus
+*.m4a
+*.mp3
+*.wav
+*.webm
+!public/samples/**
+
+# private TSL rate-card data (B32: data files stay outside the repo)
+/private/
+templates/ratecard/*.filled.csv
+
+# supabase local
+supabase/.temp/
+
+# playwright
+test-results/
+playwright-report/
