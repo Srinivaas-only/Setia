@@ -14,7 +14,20 @@ import { fileURLToPath } from 'node:url';
 import type { AIProvider, ChatMessage, CompleteOpts } from './provider';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const fixturesRoot = path.resolve(__dirname, '../../fixtures');
+// Fixture lookup must survive bundling: in dev/vitest __dirname/../../fixtures
+// resolves to the repo root; in a serverless bundle (Vercel) the traced
+// files may land one level deeper or under process.cwd() — try each.
+function findFixturesRoot(): string {
+  const candidates = [
+    path.resolve(__dirname, '../../fixtures'), // dev + vitest
+    path.resolve(__dirname, '../../../fixtures'), // bundled one level deeper
+    path.resolve(process.cwd(), 'fixtures'), // serverless (traced to cwd)
+  ];
+  for (const c of candidates) {
+    if (existsSync(path.join(c, 'sandbox'))) return c;
+  }
+  return candidates[0]!;
+}
 
 /** Normalise text for hashing: trim, collapse whitespace, lowercase. */
 export function normaliseForHash(text: string): string {
@@ -37,7 +50,7 @@ export function unknownInputJson(text: string): string {
 function findFixture(transcript: string): Record<string, unknown> | null {
   const hash = hashInput(transcript);
   for (const dir of ['sandbox', 'eval']) {
-    const dirPath = path.join(fixturesRoot, dir);
+    const dirPath = path.join(findFixturesRoot(), dir);
     if (!existsSync(dirPath)) continue;
     let names: string[];
     try {

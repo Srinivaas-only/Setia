@@ -61,3 +61,5 @@ next-env.d.ts
 # MCP server config (project-scope Supabase MCP; project_ref is an id, not a secret,
 # but keep it local unless the team wants it shared)
 .mcp.json
+
+.env*

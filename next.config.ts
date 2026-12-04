@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
   // @react-pdf/renderer is on Next 15's default serverExternalPackages list —
   // it must NOT be bundled. Explicit for clarity (TECH §6.1 note, RESEARCH §5).
   serverExternalPackages: ['@react-pdf/renderer'],
+  // The mock provider reads fixtures/ at runtime (sandbox sample caching,
+  // TECH §6.1). __dirname resolves inside .next/server; the fixture files
+  // live at the project root and must be traced into the serverless bundle
+  // (on Vercel, cwd-only lookups miss them → EXTRACTION_FAILED for samples).
+  outputFileTracingIncludes: {
+    '/api/sandbox/**': ['./fixtures/sandbox/**'],
+    '/api/sandbox/session': ['./fixtures/sandbox/**'],
+    '/api/jobs/*/approve': ['./node_modules/inter-font/ttf/**'],
+    '/api/quotes/*/pdf': ['./node_modules/inter-font/ttf/**'],
+  },
   async headers() {
     return [
       {

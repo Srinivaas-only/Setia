@@ -15,13 +15,14 @@ import type { QuoteResult } from '@/lib/engine/types';
 import { formatRM } from '@/lib/engine/money';
 import type { JobSpec } from '@/lib/domain/jobspec';
 
-// Inter (embedded). register() is idempotent; the TTF ships from the
-// inter-font package when installed, else falls back to Helvetica metrics.
+// Inter (embedded). register() is idempotent; the TTFs ship in the
+// inter-font package's ttf/ directory (traced into the serverless bundle
+// via outputFileTracingIncludes), else falls back to Helvetica metrics.
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const inter = require('inter-font/Inter-Regular.ttf');
+  const inter = require('inter-font/ttf/Inter-Regular.ttf');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const interBold = require('inter-font/Inter-Bold.ttf');
+  const interBold = require('inter-font/ttf/Inter-Bold.ttf');
   Font.register({ family: 'Inter', fonts: [{ src: inter }, { src: interBold, fontWeight: 700 }] });
 } catch {
   Font.register({ family: 'Inter', fonts: [{ src: 'Helvetica' }, { src: 'Helvetica-Bold', fontWeight: 700 }] });
