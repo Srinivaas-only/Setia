@@ -275,6 +275,7 @@ export default async function JobPage({
     <div>
       <JobHeader
         job={{
+          id: job.id,
           title: job.title,
           status: job.status,
           showDates: job.spec.show_dates ?? [],
@@ -288,6 +289,7 @@ export default async function JobPage({
         selectedVersion={selected.version || 1}
         onSelectVersion={(ver) => ver}
         strings={{ ...t.job.header, status: t.job.status }}
+        deleteStrings={{ confirm: 'confirm', cancel: t.common.cancel, label: 'Delete job' }}
       />
 
       {!isCurrent && versions.length > 1 ? (

@@ -6,6 +6,7 @@
 
 import { CalendarDays, MapPin, Users } from 'lucide-react';
 import { VersionPicker } from '@/components/quote/VersionPicker';
+import { DeleteJobButton } from './DeleteJobButton';
 
 const STATUS_STYLES: Record<string, string> = {
   needs_answer: 'bg-amber-100 text-amber-800',
@@ -20,6 +21,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export type JobHeaderData = {
+  id: string;
   title: string;
   status: string;
   showDates: string[];
@@ -46,12 +48,16 @@ export function JobHeader({
   selectedVersion,
   onSelectVersion,
   strings,
+  deleteStrings,
+  canDelete,
 }: {
   job: JobHeaderData;
   versions: { version: number; approved: boolean }[];
   selectedVersion: number;
   onSelectVersion: (version: number) => void;
   strings: JobHeaderStrings;
+  deleteStrings: { confirm: string; cancel: string; label: string };
+  canDelete?: boolean;
 }): React.ReactElement {
   const statusLabel = strings.status[job.status] ?? job.status;
 
@@ -59,6 +65,9 @@ export function JobHeader({
     <div className="mb-6">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold text-slate-900">{job.title || strings.untitled}</h1>
+        {canDelete ? (
+          <DeleteJobButton jobId={job.id} jobTitle={job.title} confirmLabel={deleteStrings.confirm} cancelLabel={deleteStrings.cancel} deleteLabel={deleteStrings.label} />
+        ) : null}
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[job.status] ?? 'bg-slate-100 text-slate-600'}`}>
           {statusLabel}
         </span>
