@@ -22,7 +22,7 @@ function makeDeps(opts: { linked?: boolean; replyToJob?: boolean } = {}): { deps
   const links = opts.linked === false ? [] : [{ workspace_id: 'ws-1', user_id: 'u-1' }];
   const outbound = opts.replyToJob ? [{ chat_id: 100, message_id: 55, job_id: 'job-1' }] : [];
 
-  const deps: HandlerDeps = {
+  const deps = {
     db: {
       from: (table: string) => ({
         select: (_cols: string) => ({
@@ -63,18 +63,21 @@ function makeDeps(opts: { linked?: boolean; replyToJob?: boolean } = {}): { deps
       }),
       rpc: async (_fn: string, args: Record<string, unknown>) => ({ data: !(args.p_limit === 0) }),
     },
-    sendMessage: async (chatId, text) => {
+    sendMessage: async (chatId: number, text: string) => {
       sent.push({ chatId, text });
       return { message_id: sent.length };
     },
-    runAfter: (fn) => {
+    runAfter: (fn: () => Promise<void>) => {
       afterWork.push(1);
       void fn;
     },
     botUsername: 'setia_test_bot',
-  };
+  } as unknown as HandlerDeps;
   return { deps, sent, afterWork, inserts };
 }
+
+/** Indexed access helper (noUncheckedIndexedAccess). */
+const get = (ins: Record<string, Record<string, unknown>[]>, key: string): Record<string, unknown>[] => ins[key] ?? [];
 
 const chat = { id: 100 };
 
@@ -117,12 +120,12 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 10, chat, from: { id: 7 }, voice: { file_id: 'f1', file_size: 1000, mime_type: 'audio/ogg' } },
     });
     expect(out).toBe('new_queued');
-    expect(inserts.inbound_messages).toHaveLength(1);
-    expect(inserts.inbound_messages[0]!.kind).toBe('voice');
-    expect(inserts.inbound_messages[0]!.audio_mime).toBe('audio/ogg');
-    expect(inserts.pipeline_runs).toHaveLength(1);
-    expect(inserts.pipeline_runs[0]!.kind).toBe('auto');
-    expect(inserts.pipeline_runs[0]!.status).toBe('queued');
+    expect(inserts.inbound_messages ?? []).toHaveLength(1);
+    expect(get(inserts, "inbound_messages")[0]!.kind).toBe('voice');
+    expect(get(inserts, "inbound_messages")[0]!.audio_mime).toBe('audio/ogg');
+    expect(inserts.pipeline_runs ?? []).toHaveLength(1);
+    expect(get(inserts, "pipeline_runs")[0]!.kind).toBe('auto');
+    expect(get(inserts, "pipeline_runs")[0]!.status).toBe('queued');
     // ack sent (bilingual)
     expect(sent[0]!.text).toContain('Diterima');
     // heavy work registered via after() (not awaited)
@@ -136,7 +139,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 11, chat, from: { id: 7 }, audio: { file_id: 'f5', file_size: 3000, mime_type: 'audio/mpeg', file_name: 'note.mp3' } },
     });
     expect(out).toBe('new_queued');
-    expect(inserts.inbound_messages[0]!.audio_mime).toBe('audio/mpeg');
+    expect(get(inserts, "inbound_messages")[0]!.audio_mime).toBe('audio/mpeg');
   });
 
   it('document (.opus) → inbound row + run + normalised mime', async () => {
@@ -146,7 +149,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 12, chat, from: { id: 7 }, document: { file_id: 'f2', file_size: 2000, mime_type: '', file_name: 'audio.opus' } },
     });
     expect(out).toBe('new_queued');
-    expect(inserts.inbound_messages[0]!.audio_mime).toBe('audio/ogg');
+    expect(get(inserts, "inbound_messages")[0]!.audio_mime).toBe('audio/ogg');
   });
 
   it('text (not a command) → inbound row + run', async () => {
@@ -156,7 +159,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 13, chat, from: { id: 7 }, text: 'Salam, saya nak quote' },
     });
     expect(out).toBe('new_queued');
-    expect(inserts.inbound_messages[0]!.kind).toBe('text');
+    expect(get(inserts, "inbound_messages")[0]!.kind).toBe('text');
   });
 
   it('reply-to a Setia job message → change run', async () => {
@@ -166,7 +169,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 14, chat, from: { id: 7 }, text: 'update sikit', reply_to_message: { message_id: 55 } },
     });
     expect(out).toBe('change_queued');
-    expect(inserts.pipeline_runs[0]!.kind).toBe('change');
+    expect(get(inserts, "pipeline_runs")[0]!.kind).toBe('change');
   });
 
   it('oversized audio (> 20 MB) → too-large reply, no rows', async () => {
@@ -177,7 +180,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
     });
     expect(out).toBe('too_large');
     expect(sent[0]!.text).toContain('20 MB');
-    expect(inserts.inbound_messages).toHaveLength(0);
+    expect(inserts.inbound_messages ?? []).toHaveLength(0);
   });
 
   it('unknown user → link instructions, nothing processed', async () => {
@@ -188,7 +191,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
     });
     expect(out).toBe('unknown_user');
     expect(sent[0]!.text).toContain('/start');
-    expect(inserts.inbound_messages).toHaveLength(0);
+    expect(inserts.inbound_messages ?? []).toHaveLength(0);
   });
 
   it('/start with a valid code → linked', async () => {
@@ -198,7 +201,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 17, chat, from: { id: 8 }, text: '/start 123456' },
     });
     expect(out).toBe('linked');
-    expect(inserts.telegram_links).toHaveLength(1);
+    expect(inserts.telegram_links ?? []).toHaveLength(1);
     expect(sent[0]!.text).toContain('Linked to');
   });
 
@@ -210,7 +213,7 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
       message: { message_id: 18, chat, from: { id: 7 }, text: 'quote please' },
     });
     expect(out).toBe('rate_limited');
-    expect(inserts.pipeline_runs).toHaveLength(0);
+    expect(inserts.pipeline_runs ?? []).toHaveLength(0);
   });
 });
 
@@ -253,8 +256,8 @@ describe('message formats (§7.1)', () => {
     expect(text).toBe('Which size did they mean?');
     expect(replyMarkup.inline_keyboard).toHaveLength(2);
     for (const row of replyMarkup.inline_keyboard) {
-      expect(row[0]!.callback_data.startsWith('jt:')).toBe(true);
-      expect(new TextEncoder().encode(row[0]!.callback_data).length).toBeLessThanOrEqual(64);
+      expect((row[0]?.callback_data ?? '').startsWith('jt:')).toBe(true);
+      expect(new TextEncoder().encode(row[0]?.callback_data ?? '').length).toBeLessThanOrEqual(64);
     }
   });
 });
@@ -263,7 +266,7 @@ describe('recordOutbound (reply routing)', () => {
   it('records chat_id + message_id + workspace + job', async () => {
     const { deps, inserts } = makeDeps();
     await recordOutbound(deps, 100, 42, 'ws-1', 'job-9');
-    expect(inserts.telegram_outbound).toHaveLength(1);
-    expect(inserts.telegram_outbound[0]).toMatchObject({ chat_id: 100, message_id: 42, workspace_id: 'ws-1', job_id: 'job-9' });
+    expect(inserts.telegram_outbound ?? []).toHaveLength(1);
+    expect(get(inserts, "telegram_outbound")[0]).toMatchObject({ chat_id: 100, message_id: 42, workspace_id: 'ws-1', job_id: 'job-9' });
   });
 });

@@ -46,7 +46,7 @@ export type HandlerDeps = {
 };
 
 /** Resolve the workspace for a Telegram chat via telegram_links. */
-async function resolveLink(deps: HandlerDeps, chatId: number): Promise<{ workspace_id: string; user_id: string; job_mode: 'new' | 'change' } | null> {
+async function resolveLink(deps: HandlerDeps, chatId: number): Promise<{ workspace_id: string; user_id: string } | null> {
   const { data } = await deps.db
     .from('telegram_links')
     .select('workspace_id, user_id')

@@ -60,7 +60,9 @@ export function normaliseMime(shape: AudioShape): string {
 export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
 /** Draft message format (§7.1). Callback data ≤ 64 bytes. */
-export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string): { text: string; replyMarkup: { inline_keyboard: { text: string; callback_data: string }[][] } } {
+export type InlineButton = { text: string; callback_data?: string; url?: string };
+
+export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
   const t = result.totals;
   const categoryTotals = new Map<string, number>();
   for (const line of result.lines) {
@@ -116,7 +118,7 @@ export function linkInstructions(botUsername: string): string {
 }
 
 /** Question message with inline keyboard options. */
-export function formatQuestionMessage(question: { question: string; options: { id: string; label: string }[]; id: string }): { text: string; replyMarkup: { inline_keyboard: { text: string; callback_data: string }[][] } } {
+export function formatQuestionMessage(question: { question: string; options: { id: string; label: string }[]; id: string }): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
   const rows = question.options.map((o, i) => {
     // jt:{questionId}:{idx} — question ids are uuids (36 chars); jt: + 36 + : + 1 = 41 bytes ≤ 64
     const cb = `jt:${question.id}:${i}`;
