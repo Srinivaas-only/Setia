@@ -9,10 +9,16 @@
   "transcript": "Kak, update sikit ya. Tetamu dah naik jadi 350 orang. Yang lain sama je.",
   "change_output": {
     "ops": [
-      { "op": "set_pax", "pax": 350, "evidence": "Tetamu dah naik jadi 350 orang", "confidence": 0.95 }
+      {
+        "op": "set_pax",
+        "pax": 350,
+        "evidence": "Tetamu dah naik jadi 350 orang",
+        "confidence": 0.95
+      }
     ],
     "ambiguities": [],
     "summary_en": "Pax raised to 350",
     "summary_ms": "Tetamu naik ke 350 orang"
-  }
+  },
+  "audio_url": "/samples/s6-caterer-change.mp3"
 }

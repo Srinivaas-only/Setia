@@ -9,28 +9,95 @@
     "intent": "new_job",
     "title": "Majestic dinner, 400 pax",
     "event_type": "corporate dinner",
-    "venue": { "label": "Hotel Majestic KL", "city": "KL" },
-    "show_dates": ["2027-01-09"],
+    "venue": {
+      "label": "Hotel Majestic KL",
+      "city": "KL"
+    },
+    "show_dates": [
+      "2027-01-09"
+    ],
     "rehearsal_days": null,
     "pax": 400,
     "hours_per_day": null,
-    "flags": { "outstation": false },
+    "flags": {
+      "outstation": false
+    },
     "lines": [
-      { "free_text": "sistem bunyi", "item_ref": "SND-LA-PKG", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "empat mic wireless", "item_ref": "MIC-WL-HH", "quantity": 4, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "dua mic kolar", "item_ref": "MIC-WL-LAP", "quantity": 2, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "projektor dengan skrin", "item_ref": "VID-PROJ", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "lampu wash warna biru korporat", "item_ref": "LX-WASH", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.8 }
+      {
+        "free_text": "sistem bunyi",
+        "item_ref": "SND-LA-PKG",
+        "quantity": null,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "empat mic wireless",
+        "item_ref": "MIC-WL-HH",
+        "quantity": 4,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "dua mic kolar",
+        "item_ref": "MIC-WL-LAP",
+        "quantity": 2,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "projektor dengan skrin",
+        "item_ref": "VID-PROJ",
+        "quantity": null,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "lampu wash warna biru korporat",
+        "item_ref": "LX-WASH",
+        "quantity": null,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.8
+      }
     ],
-    "field_confidence": { "show_dates": 0.9, "venue": 0.9, "pax": 0.8 },
-    "ambiguities": [{ "field": "lines[4].quantity", "reason": "wash light quantity not stated" }],
+    "field_confidence": {
+      "show_dates": 0.9,
+      "venue": 0.9,
+      "pax": 0.8
+    },
+    "ambiguities": [
+      {
+        "field": "lines[4].quantity",
+        "reason": "wash light quantity not stated"
+      }
+    ],
     "language": "ms"
   },
   "question_output": {
     "question": "\"Lampu wash\" — berapa banyak? 12 (ballroom kecil) atau 24 (ballroom penuh)?",
     "options": [
-      { "id": "o1", "label": "12 — small ballroom" },
-      { "id": "o2", "label": "24 — full ballroom" }
+      {
+        "id": "o1",
+        "label": "12 — small ballroom"
+      },
+      {
+        "id": "o2",
+        "label": "24 — full ballroom"
+      }
     ]
+  },
+  "audio_url": "/samples/s2-bm-agency.mp3",
+  "reply_output": {
+    "reply": "Salam, sebut harga untuk majlis di Hotel Majestic dah siap. {{TOTAL}} termasuk SST, {{DEPOSIT}} deposit untuk kekalkan tarikh. Termasuk sistem bunyi, 4 mic wireless, 2 mic kolar, projektor. {{QUOTE_LINK}}",
+    "language": "ms"
   }
 }

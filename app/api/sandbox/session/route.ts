@@ -20,6 +20,7 @@ type SampleMeta = {
   company: string;
   title: string;
   language: string;
+  audio_url: string | null;
   transcript_preview: string;
   needs_state?: 'mitec_v1' | 'kenduri_v1';
 };
@@ -41,6 +42,7 @@ function loadSamples(): SampleMeta[] {
         company: string;
         title: string;
         language: string;
+        audio_url?: string;
         transcript: string;
       };
       out.push({
@@ -48,6 +50,7 @@ function loadSamples(): SampleMeta[] {
         company: s.company,
         title: s.title,
         language: s.language,
+        audio_url: s.audio_url ?? null,
         transcript_preview: s.transcript.slice(0, 120),
         ...(NEEDS_STATE[s.id] ? { needs_state: NEEDS_STATE[s.id] } : {}),
       });

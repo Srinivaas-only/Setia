@@ -9,33 +9,104 @@
     "intent": "new_job",
     "title": "MITEC dinner, 1,500 pax",
     "event_type": "corporate dinner",
-    "venue": { "label": "MITEC, KL", "city": "KL" },
-    "show_dates": ["2026-12-14"],
+    "venue": {
+      "label": "MITEC, KL",
+      "city": "KL"
+    },
+    "show_dates": [
+      "2026-12-14"
+    ],
     "rehearsal_days": null,
     "pax": 1500,
     "hours_per_day": null,
-    "flags": { "outstation": false },
+    "flags": {
+      "outstation": false
+    },
     "lines": [
-      { "free_text": "big concert sound", "item_ref": "SND-LA-PKG", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "6 wireless handhelds", "item_ref": "MIC-WL-HH", "quantity": 6, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "2 lapel", "item_ref": "MIC-WL-LAP", "quantity": 2, "size": null, "days": null, "hours": null, "confidence": 0.9 },
-      { "free_text": "one big LED screen", "item_ref": "LED-P48", "quantity": null, "size": null, "days": null, "hours": null, "confidence": 0.85 },
-      { "free_text": "moving heads around 12", "item_ref": "LX-MH", "quantity": 12, "size": null, "days": null, "hours": null, "confidence": 0.8 },
-      { "free_text": "4 follow spot", "item_ref": "LX-FS", "quantity": 4, "size": null, "days": null, "hours": null, "confidence": 0.9 }
+      {
+        "free_text": "big concert sound",
+        "item_ref": "SND-LA-PKG",
+        "quantity": null,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "6 wireless handhelds",
+        "item_ref": "MIC-WL-HH",
+        "quantity": 6,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "2 lapel",
+        "item_ref": "MIC-WL-LAP",
+        "quantity": 2,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      },
+      {
+        "free_text": "one big LED screen",
+        "item_ref": "LED-P48",
+        "quantity": null,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.85
+      },
+      {
+        "free_text": "moving heads around 12",
+        "item_ref": "LX-MH",
+        "quantity": 12,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.8
+      },
+      {
+        "free_text": "4 follow spot",
+        "item_ref": "LX-FS",
+        "quantity": 4,
+        "size": null,
+        "days": null,
+        "hours": null,
+        "confidence": 0.9
+      }
     ],
-    "field_confidence": { "show_dates": 0.95, "venue": 0.9, "pax": 0.8 },
-    "ambiguities": [{ "field": "lines[3].size", "reason": "LED screen size not stated (big/vague)" }],
+    "field_confidence": {
+      "show_dates": 0.95,
+      "venue": 0.9,
+      "pax": 0.8
+    },
+    "ambiguities": [
+      {
+        "field": "lines[3].size",
+        "reason": "LED screen size not stated (big/vague)"
+      }
+    ],
     "language": "mixed"
   },
   "question_output": {
     "question": "\"One big LED screen\" — our standard 6m × 3.5m P4.8 backdrop, or the widescreen?",
     "options": [
-      { "id": "o1", "label": "Standard 6m × 3.5m P4.8" },
-      { "id": "o2", "label": "Widescreen 10m × 3.5m P4.8" }
+      {
+        "id": "o1",
+        "label": "Standard 6m × 3.5m P4.8"
+      },
+      {
+        "id": "o2",
+        "label": "Widescreen 10m × 3.5m P4.8"
+      }
     ]
   },
   "reply_output": {
     "reply": "Hi bro, quote for the MITEC dinner is ready. {{TOTAL}} all in (SST included), {{DEPOSIT}} deposit to lock the date. Covers the full PA, 6 handheld + 2 lapel mics, {{QUOTE_LINK}}",
     "language": "mixed"
-  }
+  },
+  "audio_url": "/samples/s1-manglish-promoter.mp3"
 }
