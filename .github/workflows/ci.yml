@@ -17,6 +17,8 @@ jobs:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks scans the pushed commit range; a shallow clone cannot resolve it
 
       - uses: pnpm/action-setup@v4
         # version comes from package.json "packageManager" (single source)
