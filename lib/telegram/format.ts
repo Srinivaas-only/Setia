@@ -90,7 +90,9 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
   if (base.startsWith('https://')) {
     row.push({ text: 'Open in console', url: `${base}/console${opts.jobId ? `/jobs/${opts.jobId}` : ''}` });
   }
-  return { inline_keyboard: row.length ? [row] : [] };
+  const rows = row.length ? [row] : [];
+  if (opts.jobId) rows.push([{ text: '✏️ Change something', callback_data: `ch:${opts.jobId}` }]);
+  return { inline_keyboard: rows };
 }
 
 const shortDay = (day: string): string =>

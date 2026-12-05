@@ -40,7 +40,7 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
     let audioFile = '';
     const api = {
       sendMessage: async (_c: number, text: string, opts?: never) => record('text', text, opts),
-      sendDocument: async (_c: number, file: { filename?: string }, opts?: { caption?: string }) => record('doc', `${file.filename} ${opts?.caption ?? ''}`),
+      sendDocument: async (_c: number, file: { filename?: string }, opts?: { caption?: string }) => record('doc', `${file.filename} ${opts?.caption ?? ''}`, opts as never),
       answerCallbackQuery: async () => true,
       sendChatAction: async () => true,
       getFile: async () => ({ file_path: 'voice/note.wav' }),
@@ -103,10 +103,12 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
 
       await tap(first.approve);
       const pdf = sent.filter((s) => s.kind === 'doc').at(-1)!;
-      expect(pdf.text).toContain('/paid');
+      expect(pdf.buttons.map((b) => b.label)).toEqual(['✏️ Change something', '💵 Money received']);
 
-      const paid = await say({ text: '/paid', reply_to_message: { message_id: pdf.id } });
+      const asked = await tap(pdf.buttons[1]!.data);
+      const paid = await tap(asked.buttons[0]!.data);
       expect(paid.text).toContain('date locked');
+      expect((await tap(asked.buttons[0]!.data)).text).toContain('Already recorded');
 
       await voice(process.env.LIVE_B!, { reply_to_message: { message_id: pdf.id } });
       const second = await untilDraft();
@@ -120,8 +122,20 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       expect((await say({ text: '/out' })).text).toContain('Out today');
       expect((await say({ text: '/money' })).text).toContain('Next 6 weeks');
       expect((await say({ text: '/supplier lighting' })).text).toContain('1. LightWave');
-      expect((await say({ text: '/kerja' })).text).toContain('•');
-      expect((await say({ text: '/bantuan' })).text).toContain('/gear');
+      expect((await say({ text: '/kerja' })).text).toContain('tap one');
+      expect((await say({ text: 'hi' })).text).toContain('how it works');
+      const dates = await say({ text: '📅 Is my gear free?' });
+      expect((await tap(dates.buttons[0]!.data)).text).toContain('Gear on');
+      await tap(dates.buttons.at(-1)!.data);
+      expect((await say({ text: '19 dec', reply_to_message: { message_id: 1, text: sent.at(-1)!.text } })).text).toContain('19 Dec 2026');
+      const types = await say({ text: '📞 Who can lend gear?' });
+      expect((await tap(types.buttons[0]!.data)).text).toContain('1. LightWave');
+      const list = await say({ text: '📋 My jobs' });
+      const job = await tap(list.buttons[0]!.data);
+      const change = await tap(job.buttons.find((b) => b.data.startsWith('ch:'))!.data);
+      expect(change.text).toContain('What changed');
+      expect((await say({ text: '🚚 Gear out today' })).text).toContain('Out today');
+      expect((await say({ text: '💰 Sales and forecast' })).text).toContain('Next 6 weeks');
     } finally {
       const { data: made } = await db.from('jobs').select('id').eq('workspace_id', workspaceId).gte('created_at', started);
       for (const j of (made ?? []) as { id: string }[]) await db.rpc('delete_job', { p_job: j.id });

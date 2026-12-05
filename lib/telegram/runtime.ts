@@ -17,6 +17,7 @@ import { availabilityReport, moneyReport, outReport, parseDay, paymentPlan, plan
 import { answerQuestion, applyChange, startFromTranscript, startNote, type Actor, type Outcome } from '@/lib/pipeline/service';
 import { redact } from '@/lib/privacy/redact';
 import { handleCallback, type CallbackDeps } from './callbacks';
+import { handleMenuCallback, handleMenuMessage, isMenuCallback, showHelp, type MenuContext } from './menu';
 import { formatDiffMessage, formatDraftMessage, formatQuestionMessage, linkInstructions, normaliseMime, type AudioShape } from './format';
 import { handleUpdate, recordOutbound, type HandlerDeps, type InboundTask, type TgUpdate } from './handlers';
 
@@ -234,7 +235,10 @@ function callbackDeps(api: Api, chatId: number): CallbackDeps {
       await sendJobMessage(api, chatId, link.workspaceId, result.jobId, result.replyDraft || `Approved v${result.version}.`);
       if (result.pdfBytes) {
         const doc = await api.sendDocument(chatId, new InputFile(result.pdfBytes, `Quote-v${result.version}.pdf`), {
-          caption: `v${result.version} approved. Reply to this message with any change${result.dateOnHold ? ', or /paid when the deposit arrives (date is on hold until then)' : ''}.`,
+          caption: `v${result.version} approved. Forward the message above and this PDF to your client.${result.dateOnHold ? ' The date is on hold until the deposit comes in.' : ''}`,
+          reply_markup: {
+            inline_keyboard: [[{ text: '✏️ Change something', callback_data: `ch:${result.jobId}` }, { text: '💵 Money received', callback_data: `pd:${result.jobId}` }]],
+          },
         });
         await recordOutbound(handlerDeps(api), chatId, doc.message_id, link.workspaceId, result.jobId);
       } else {
@@ -290,13 +294,47 @@ function callbackDeps(api: Api, chatId: number): CallbackDeps {
   };
 }
 
+function menuContext(api: Api, chatId: number, link: Link): MenuContext {
+  return {
+    api,
+    chatId,
+    workspaceId: link.workspaceId,
+    actor: link.actor,
+    sendJob: (jobId, text, replyMarkup) => sendJobMessage(api, chatId, link.workspaceId, jobId, text, replyMarkup),
+  };
+}
+
 /** Entry point for the webhook. */
 export async function dispatchUpdate(api: Api, update: unknown): Promise<string> {
   const u = update as TgUpdate;
   if (u.callback_query) {
     const chatId = u.callback_query.message?.chat.id;
     if (chatId === undefined) return 'no_chat';
+    const { id, data } = u.callback_query;
+    if (isMenuCallback(data)) {
+      await api.answerCallbackQuery(id).catch(() => {});
+      const link = await linkFor(chatId);
+      if (!link) {
+        await api.sendMessage(chatId, linkInstructions(botUsername()));
+        return 'unknown_user';
+      }
+      runLater(api, chatId, () => handleMenuCallback(menuContext(api, chatId, link), data));
+      return 'menu_tap';
+    }
     return handleCallback(callbackDeps(api, chatId), u.callback_query);
   }
-  return handleUpdate(handlerDeps(api), u);
+  const msg = u.message;
+  if (msg?.text) {
+    const link = await linkFor(msg.chat.id);
+    // "/start 123456" is linking, handled below; everything else may be a menu tap
+    if (link && !/^\/start\s+\d/.test(msg.text) && (await handleMenuMessage(menuContext(api, msg.chat.id, link), msg.text, msg.reply_to_message?.text))) {
+      return 'menu';
+    }
+  }
+  const outcome = await handleUpdate(handlerDeps(api), u);
+  if (outcome === 'linked' && msg) {
+    const link = await linkFor(msg.chat.id);
+    if (link) await showHelp(menuContext(api, msg.chat.id, link));
+  }
+  return outcome;
 }

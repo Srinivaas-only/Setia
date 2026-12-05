@@ -22,7 +22,7 @@ export type TgMessage = {
   chat: { id: number };
   from?: { id: number; username?: string };
   text?: string;
-  reply_to_message?: { message_id: number };
+  reply_to_message?: { message_id: number; text?: string };
   voice?: { file_id: string; file_size?: number; mime_type?: string };
   audio?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
   document?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
