@@ -1,0 +1,795 @@
+event_ref,item,category,quantity,days,amount_rm,cost_rm
+SYN-021,L-Acoustics Kara II line array package,audio,1,1,4800.00,900.00
+SYN-021,Wireless handheld mic (Shure ULX-D),audio,2,1,320.00,36.00
+SYN-021,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-021,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-021,Rehearsal audio,audio,1,1,2688.00,
+SYN-021,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,1,1,3200.00,520.00
+SYN-021,Rehearsal lighting,lighting,1,1,1280.00,
+SYN-021,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-021,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-021,Rehearsal video,video,1,1,1788.00,
+SYN-021,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-021,System / monitor technician,crew,1,1,550.00,280.00
+SYN-021,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-021,LED / video technician,crew,2,1,1100.00,540.00
+SYN-021,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-021,Rehearsal crew,crew,1,1,3980.00,
+SYN-021,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-021,Rehearsal welfare,welfare,1,1,300.00,
+SYN-021,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-025,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-025,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-025,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-025,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-025,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-025,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-025,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-025,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-020,L-Acoustics dV-DOSC package (outdoor),audio,1,2,15840.00,3200.00
+SYN-020,Yamaha CL5 digital console (FOH),audio,1,2,2880.00,360.00
+SYN-020,Rehearsal audio,audio,1,1,4160.00,
+SYN-020,LED wall P4.8 outdoor,video,24,2,8208.00,2880.00
+SYN-020,LED processor and video switcher,video,1,2,1620.00,240.00
+SYN-020,Rehearsal video,video,1,1,2184.00,
+SYN-020,Stage deck 4ft x 8ft,staging,24,2,2808.00,384.00
+SYN-020,Roofed outdoor stage structure,staging,1,,6500.00,2600.00
+SYN-020,100 kVA silent generator with diesel,staging,1,2,4320.00,3000.00
+SYN-020,Rehearsal staging,staging,1,1,1584.00,
+SYN-020,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-020,System / monitor technician,crew,1,2,1100.00,560.00
+SYN-020,LED / video technician,crew,2,2,2200.00,1080.00
+SYN-020,Stagehand / loader,crew,4,2,1760.00,960.00
+SYN-020,Rehearsal crew,crew,1,1,3280.00,
+SYN-020,Crew meals (per person per day),welfare,6,2,600.00,564.00
+SYN-020,Rehearsal welfare,welfare,1,1,300.00,
+SYN-020,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-018,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-018,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-018,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-018,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-018,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-018,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-018,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-019,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-019,Rehearsal audio,audio,2,2,1920.00,
+SYN-019,Moving head beam,lighting,8,1,2080.00,280.00
+SYN-019,Rehearsal lighting,lighting,2,2,1664.00,
+SYN-019,LED wall P3.9,video,32,1,5440.00,1600.00
+SYN-019,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-019,Rehearsal video,video,2,2,5072.00,
+SYN-019,Low fog / dry ice effect,sfx,2,,1500.00,600.00
+SYN-019,Kabuki drop for product reveal,sfx,1,,1400.00,350.00
+SYN-019,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-019,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-019,LED / video technician,crew,2,1,1100.00,540.00
+SYN-019,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-019,Rehearsal crew,crew,2,2,6280.00,
+SYN-019,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-019,Rehearsal welfare,welfare,2,2,300.00,
+SYN-019,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-014,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-014,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-014,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-014,Rehearsal audio,audio,1,1,896.00,
+SYN-014,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-014,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-014,Rehearsal video,video,1,1,2016.00,
+SYN-014,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-014,Rehearsal staging,staging,1,1,72.00,
+SYN-014,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-014,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-014,LED / video technician,crew,2,1,1100.00,540.00
+SYN-014,Rehearsal crew,crew,1,1,2700.00,
+SYN-014,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-014,Rehearsal welfare,welfare,1,1,50.00,
+SYN-014,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-017,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-017,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-017,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-017,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-017,Rehearsal audio,audio,1,1,896.00,
+SYN-017,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-017,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-017,Rehearsal video,video,1,1,980.00,
+SYN-017,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-017,Rehearsal crew,crew,1,1,750.00,
+SYN-017,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-017,Rehearsal welfare,welfare,1,1,50.00,
+SYN-017,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-016,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-016,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-016,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-016,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-016,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-016,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-016,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-015,L-Acoustics Kara II line array package,audio,1,1,4800.00,900.00
+SYN-015,Wireless handheld mic (Shure ULX-D),audio,2,1,320.00,36.00
+SYN-015,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-015,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-015,Rehearsal audio,audio,1,1,2688.00,
+SYN-015,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,1,1,3200.00,520.00
+SYN-015,Rehearsal lighting,lighting,1,1,1280.00,
+SYN-015,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-015,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-015,Rehearsal video,video,1,1,1788.00,
+SYN-015,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-015,System / monitor technician,crew,1,1,550.00,280.00
+SYN-015,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-015,LED / video technician,crew,2,1,1100.00,540.00
+SYN-015,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-015,Rehearsal crew,crew,1,1,3980.00,
+SYN-015,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-015,Rehearsal welfare,welfare,1,1,300.00,
+SYN-015,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-024,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-024,Rehearsal audio,audio,1,1,720.00,
+SYN-024,Moving head spot,lighting,6,1,1920.00,270.00
+SYN-024,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-024,Rehearsal lighting,lighting,1,1,1328.00,
+SYN-024,LED wall P2.9 indoor,video,15,1,3450.00,1050.00
+SYN-024,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-024,Rehearsal video,video,1,1,1740.00,
+SYN-024,CO2 jet,sfx,4,1,1280.00,360.00
+SYN-024,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-024,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-024,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-024,LED / video technician,crew,2,1,1100.00,540.00
+SYN-024,Rehearsal crew,crew,1,1,3400.00,
+SYN-024,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-024,Rehearsal welfare,welfare,1,1,50.00,
+SYN-024,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-022,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-022,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-022,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-022,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-022,Rehearsal audio,audio,1,1,896.00,
+SYN-022,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-022,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-022,Rehearsal video,video,1,1,980.00,
+SYN-022,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-022,Rehearsal crew,crew,1,1,750.00,
+SYN-022,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-022,Rehearsal welfare,welfare,1,1,50.00,
+SYN-022,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-023,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-023,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-023,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-023,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-023,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-023,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-023,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-012,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-012,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-012,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-012,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-012,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-012,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-012,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-013,L-Acoustics dV-DOSC package (outdoor),audio,1,2,15840.00,3200.00
+SYN-013,Yamaha CL5 digital console (FOH),audio,1,2,2880.00,360.00
+SYN-013,Rehearsal audio,audio,1,1,4160.00,
+SYN-013,LED wall P4.8 outdoor,video,24,2,8208.00,2880.00
+SYN-013,LED processor and video switcher,video,1,2,1620.00,240.00
+SYN-013,Rehearsal video,video,1,1,2184.00,
+SYN-013,Stage deck 4ft x 8ft,staging,24,2,2808.00,384.00
+SYN-013,Roofed outdoor stage structure,staging,1,,6500.00,2600.00
+SYN-013,100 kVA silent generator with diesel,staging,1,2,4320.00,3000.00
+SYN-013,Rehearsal staging,staging,1,1,1584.00,
+SYN-013,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-013,System / monitor technician,crew,1,2,1100.00,560.00
+SYN-013,LED / video technician,crew,2,2,2200.00,1080.00
+SYN-013,Stagehand / loader,crew,4,2,1760.00,960.00
+SYN-013,Rehearsal crew,crew,1,1,3280.00,
+SYN-013,Crew meals (per person per day),welfare,6,2,600.00,564.00
+SYN-013,Rehearsal welfare,welfare,1,1,300.00,
+SYN-013,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-028,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-028,Rehearsal audio,audio,2,2,1920.00,
+SYN-028,Moving head beam,lighting,8,1,2080.00,280.00
+SYN-028,Rehearsal lighting,lighting,2,2,1664.00,
+SYN-028,LED wall P3.9,video,32,1,5440.00,1600.00
+SYN-028,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-028,Rehearsal video,video,2,2,5072.00,
+SYN-028,Low fog / dry ice effect,sfx,2,,1500.00,600.00
+SYN-028,Kabuki drop for product reveal,sfx,1,,1400.00,350.00
+SYN-028,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-028,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-028,LED / video technician,crew,2,1,1100.00,540.00
+SYN-028,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-028,Rehearsal crew,crew,2,2,6280.00,
+SYN-028,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-028,Rehearsal welfare,welfare,2,2,300.00,
+SYN-028,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-033,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-033,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-033,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-033,Rehearsal audio,audio,1,1,896.00,
+SYN-033,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-033,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-033,Rehearsal video,video,1,1,2016.00,
+SYN-033,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-033,Rehearsal staging,staging,1,1,72.00,
+SYN-033,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-033,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-033,LED / video technician,crew,2,1,1100.00,540.00
+SYN-033,Rehearsal crew,crew,1,1,2700.00,
+SYN-033,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-033,Rehearsal welfare,welfare,1,1,50.00,
+SYN-033,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-032,L-Acoustics dV-DOSC package (outdoor),audio,1,2,15840.00,3200.00
+SYN-032,Yamaha CL5 digital console (FOH),audio,1,2,2880.00,360.00
+SYN-032,Rehearsal audio,audio,1,1,4160.00,
+SYN-032,LED wall P4.8 outdoor,video,24,2,8208.00,2880.00
+SYN-032,LED processor and video switcher,video,1,2,1620.00,240.00
+SYN-032,Rehearsal video,video,1,1,2184.00,
+SYN-032,Stage deck 4ft x 8ft,staging,24,2,2808.00,384.00
+SYN-032,Roofed outdoor stage structure,staging,1,,6500.00,2600.00
+SYN-032,100 kVA silent generator with diesel,staging,1,2,4320.00,3000.00
+SYN-032,Rehearsal staging,staging,1,1,1584.00,
+SYN-032,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-032,System / monitor technician,crew,1,2,1100.00,560.00
+SYN-032,LED / video technician,crew,2,2,2200.00,1080.00
+SYN-032,Stagehand / loader,crew,4,2,1760.00,960.00
+SYN-032,Rehearsal crew,crew,1,1,3280.00,
+SYN-032,Crew meals (per person per day),welfare,6,2,600.00,564.00
+SYN-032,Rehearsal welfare,welfare,1,1,300.00,
+SYN-032,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-035,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-035,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-035,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-035,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-035,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-035,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-035,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-035,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-026,L-Acoustics Kara II line array package,audio,1,1,11500.00,2100.00
+SYN-026,X15 HiQ stage monitor,audio,6,1,960.00,120.00
+SYN-026,Wireless in-ear monitor set,audio,4,1,880.00,120.00
+SYN-026,Live band backline mic and DI kit,audio,1,1,900.00,120.00
+SYN-026,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-026,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-026,Rehearsal audio,audio,1,1,6336.00,
+SYN-026,Moving head spot,lighting,8,1,2560.00,360.00
+SYN-026,Audience blinder,lighting,6,1,540.00,60.00
+SYN-026,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-026,Rehearsal lighting,lighting,1,1,1800.00,
+SYN-026,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-026,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-026,Rehearsal video,video,1,1,1788.00,
+SYN-026,Stage deck 4ft x 8ft,staging,24,1,1560.00,192.00
+SYN-026,Rehearsal staging,staging,1,1,624.00,
+SYN-026,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-026,System / monitor technician,crew,1,1,550.00,280.00
+SYN-026,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-026,LED / video technician,crew,2,1,1100.00,540.00
+SYN-026,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-026,Rehearsal crew,crew,1,1,3980.00,
+SYN-026,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-026,Rehearsal welfare,welfare,1,1,300.00,
+SYN-026,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-030,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-030,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-030,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-030,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-030,Rehearsal audio,audio,1,1,896.00,
+SYN-030,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-030,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-030,Rehearsal video,video,1,1,980.00,
+SYN-030,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-030,Rehearsal crew,crew,1,1,750.00,
+SYN-030,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-030,Rehearsal welfare,welfare,1,1,50.00,
+SYN-030,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-029,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-029,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-029,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-029,Rehearsal audio,audio,1,1,896.00,
+SYN-029,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-029,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-029,Rehearsal video,video,1,1,2016.00,
+SYN-029,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-029,Rehearsal staging,staging,1,1,72.00,
+SYN-029,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-029,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-029,LED / video technician,crew,2,1,1100.00,540.00
+SYN-029,Rehearsal crew,crew,1,1,2700.00,
+SYN-029,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-029,Rehearsal welfare,welfare,1,1,50.00,
+SYN-029,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-031,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-031,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-031,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-031,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-031,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-031,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-031,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-034,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-034,Rehearsal audio,audio,1,1,960.00,
+SYN-034,LED wall P3.9,video,6,1,1020.00,300.00
+SYN-034,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-034,Rehearsal video,video,1,1,768.00,
+SYN-034,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-034,LED / video technician,crew,2,1,1100.00,540.00
+SYN-034,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-034,Rehearsal crew,crew,1,1,2290.00,
+SYN-034,Outstation handling (crew),crew,1,,343.50,
+SYN-034,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-034,Outstation per diem (per person per day),welfare,6,1,480.00,420.00
+SYN-034,Crew accommodation (per room per night),welfare,3,1,570.00,480.00
+SYN-034,Rehearsal welfare,welfare,1,1,1200.00,
+SYN-034,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-034,Outstation petrol and toll (per km),transport,700,,2240.00,1680.00
+SYN-038,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-038,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-038,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-038,Rehearsal audio,audio,1,1,896.00,
+SYN-038,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-038,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-038,Rehearsal video,video,1,1,2016.00,
+SYN-038,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-038,Rehearsal staging,staging,1,1,72.00,
+SYN-038,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-038,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-038,LED / video technician,crew,2,1,1100.00,540.00
+SYN-038,Rehearsal crew,crew,1,1,2700.00,
+SYN-038,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-038,Rehearsal welfare,welfare,1,1,50.00,
+SYN-038,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-037,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-037,Rehearsal audio,audio,1,1,960.00,
+SYN-037,LED wall P3.9,video,6,1,1020.00,300.00
+SYN-037,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-037,Rehearsal video,video,1,1,768.00,
+SYN-037,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-037,LED / video technician,crew,2,1,1100.00,540.00
+SYN-037,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-037,Rehearsal crew,crew,1,1,2290.00,
+SYN-037,Outstation handling (crew),crew,1,,343.50,
+SYN-037,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-037,Outstation per diem (per person per day),welfare,6,1,480.00,420.00
+SYN-037,Crew accommodation (per room per night),welfare,3,1,570.00,480.00
+SYN-037,Rehearsal welfare,welfare,1,1,1200.00,
+SYN-037,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-037,Outstation petrol and toll (per km),transport,700,,2240.00,1680.00
+SYN-009,L-Acoustics Kara II line array package,audio,1,1,11500.00,2100.00
+SYN-009,X15 HiQ stage monitor,audio,6,1,960.00,120.00
+SYN-009,Wireless in-ear monitor set,audio,4,1,880.00,120.00
+SYN-009,Live band backline mic and DI kit,audio,1,1,900.00,120.00
+SYN-009,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-009,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-009,Rehearsal audio,audio,1,1,6336.00,
+SYN-009,Moving head spot,lighting,8,1,2560.00,360.00
+SYN-009,Audience blinder,lighting,6,1,540.00,60.00
+SYN-009,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-009,Rehearsal lighting,lighting,1,1,1800.00,
+SYN-009,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-009,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-009,Rehearsal video,video,1,1,1788.00,
+SYN-009,Stage deck 4ft x 8ft,staging,24,1,1560.00,192.00
+SYN-009,Rehearsal staging,staging,1,1,624.00,
+SYN-009,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-009,System / monitor technician,crew,1,1,550.00,280.00
+SYN-009,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-009,LED / video technician,crew,2,1,1100.00,540.00
+SYN-009,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-009,Rehearsal crew,crew,1,1,3980.00,
+SYN-009,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-009,Rehearsal welfare,welfare,1,1,300.00,
+SYN-009,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-027,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-027,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-027,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-027,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-027,Rehearsal audio,audio,1,1,896.00,
+SYN-027,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-027,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-027,Rehearsal video,video,1,1,980.00,
+SYN-027,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-027,Rehearsal crew,crew,1,1,750.00,
+SYN-027,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-027,Rehearsal welfare,welfare,1,1,50.00,
+SYN-027,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-036,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-036,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-036,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-036,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-036,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-036,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-036,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-001,L-Acoustics Kara II line array package,audio,1,1,7800.00,1400.00
+SYN-001,Wireless handheld mic (Shure ULX-D),audio,2,1,320.00,36.00
+SYN-001,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-001,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-001,Rehearsal audio,audio,1,1,3888.00,
+SYN-001,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,1,1,3200.00,520.00
+SYN-001,Rehearsal lighting,lighting,1,1,1280.00,
+SYN-001,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-001,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-001,Rehearsal video,video,1,1,1788.00,
+SYN-001,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-001,System / monitor technician,crew,1,1,550.00,280.00
+SYN-001,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-001,LED / video technician,crew,2,1,1100.00,540.00
+SYN-001,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-001,Rehearsal crew,crew,1,1,3980.00,
+SYN-001,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-001,Rehearsal welfare,welfare,1,1,300.00,
+SYN-001,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-002,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-002,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-002,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-002,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-002,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-002,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-002,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-002,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-003,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-003,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-003,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-003,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-003,Rehearsal audio,audio,1,1,896.00,
+SYN-003,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-003,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-003,Rehearsal video,video,1,1,980.00,
+SYN-003,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-003,Rehearsal crew,crew,1,1,750.00,
+SYN-003,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-003,Rehearsal welfare,welfare,1,1,50.00,
+SYN-003,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-007,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-007,Rehearsal audio,audio,2,2,1920.00,
+SYN-007,Moving head beam,lighting,8,1,2080.00,280.00
+SYN-007,Rehearsal lighting,lighting,2,2,1664.00,
+SYN-007,LED wall P3.9,video,32,1,5440.00,1600.00
+SYN-007,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-007,Rehearsal video,video,2,2,5072.00,
+SYN-007,Low fog / dry ice effect,sfx,2,,1500.00,600.00
+SYN-007,Kabuki drop for product reveal,sfx,1,,1400.00,350.00
+SYN-007,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-007,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-007,LED / video technician,crew,2,1,1100.00,540.00
+SYN-007,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-007,Rehearsal crew,crew,2,2,6280.00,
+SYN-007,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-007,Rehearsal welfare,welfare,2,2,300.00,
+SYN-007,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-040,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-040,Rehearsal audio,audio,1,1,960.00,
+SYN-040,LED wall P3.9,video,6,1,1020.00,300.00
+SYN-040,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-040,Rehearsal video,video,1,1,768.00,
+SYN-040,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-040,LED / video technician,crew,2,1,1100.00,540.00
+SYN-040,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-040,Rehearsal crew,crew,1,1,2290.00,
+SYN-040,Outstation handling (crew),crew,1,,343.50,
+SYN-040,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-040,Outstation per diem (per person per day),welfare,6,1,480.00,420.00
+SYN-040,Crew accommodation (per room per night),welfare,3,1,570.00,480.00
+SYN-040,Rehearsal welfare,welfare,1,1,1200.00,
+SYN-040,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-040,Outstation petrol and toll (per km),transport,700,,2240.00,1680.00
+SYN-011,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-011,LED par / uplight,lighting,16,1,880.00,96.00
+SYN-011,10K lumen projector with 200 inch screen,video,1,1,1100.00,160.00
+SYN-011,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-011,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-011,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-011,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-042,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-042,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-042,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-042,Rehearsal audio,audio,1,1,896.00,
+SYN-042,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-042,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-042,Rehearsal video,video,1,1,2016.00,
+SYN-042,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-042,Rehearsal staging,staging,1,1,72.00,
+SYN-042,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-042,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-042,LED / video technician,crew,2,1,1100.00,540.00
+SYN-042,Rehearsal crew,crew,1,1,2700.00,
+SYN-042,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-042,Rehearsal welfare,welfare,1,1,50.00,
+SYN-042,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-041,L-Acoustics Kara II line array package,audio,1,1,7800.00,1400.00
+SYN-041,Wireless handheld mic (Shure ULX-D),audio,2,1,320.00,36.00
+SYN-041,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-041,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-041,Rehearsal audio,audio,1,1,3888.00,
+SYN-041,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,1,1,3200.00,520.00
+SYN-041,Rehearsal lighting,lighting,1,1,1280.00,
+SYN-041,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-041,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-041,Rehearsal video,video,1,1,1788.00,
+SYN-041,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-041,System / monitor technician,crew,1,1,550.00,280.00
+SYN-041,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-041,LED / video technician,crew,2,1,1100.00,540.00
+SYN-041,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-041,Rehearsal crew,crew,1,1,3980.00,
+SYN-041,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-041,Rehearsal welfare,welfare,1,1,300.00,
+SYN-041,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-004,L-Acoustics Kara II line array package,audio,1,1,11500.00,2100.00
+SYN-004,Wireless handheld mic (Shure ULX-D),audio,8,1,1280.00,144.00
+SYN-004,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-004,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-004,Rehearsal audio,audio,1,1,5752.00,
+SYN-004,Moving head spot,lighting,12,1,3840.00,540.00
+SYN-004,Follow-spot,lighting,2,1,960.00,120.00
+SYN-004,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-004,Rehearsal lighting,lighting,1,1,2480.00,
+SYN-004,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-004,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-004,Rehearsal video,video,1,1,1788.00,
+SYN-004,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-004,System / monitor technician,crew,1,1,550.00,280.00
+SYN-004,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-004,LED / video technician,crew,2,1,1100.00,540.00
+SYN-004,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-004,Follow-spot operator,crew,2,1,500.00,260.00
+SYN-004,Rehearsal crew,crew,1,1,4480.00,
+SYN-004,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-004,Rehearsal welfare,welfare,1,1,300.00,
+SYN-004,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-005,L-Acoustics Kara II line array package,audio,1,1,7800.00,1400.00
+SYN-005,Wireless handheld mic (Shure ULX-D),audio,6,1,960.00,108.00
+SYN-005,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-005,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-005,Moving head beam,lighting,10,1,2600.00,350.00
+SYN-005,Stage deck 4ft x 8ft,staging,12,1,780.00,96.00
+SYN-005,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-005,System / monitor technician,crew,1,1,550.00,280.00
+SYN-005,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-005,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-005,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-010,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-010,Rehearsal audio,audio,1,1,720.00,
+SYN-010,Moving head spot,lighting,6,1,1920.00,270.00
+SYN-010,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-010,Rehearsal lighting,lighting,1,1,1328.00,
+SYN-010,LED wall P2.9 indoor,video,15,1,3450.00,1050.00
+SYN-010,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-010,Rehearsal video,video,1,1,1740.00,
+SYN-010,CO2 jet,sfx,4,1,1280.00,360.00
+SYN-010,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-010,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-010,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-010,LED / video technician,crew,2,1,1100.00,540.00
+SYN-010,Rehearsal crew,crew,1,1,3400.00,
+SYN-010,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-010,Rehearsal welfare,welfare,1,1,50.00,
+SYN-010,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-043,"Conference sound package (4 point-source, compact desk)",audio,1,2,3240.00,640.00
+SYN-043,Wireless lapel mic,audio,2,2,576.00,72.00
+SYN-043,Podium gooseneck mic pair,audio,1,2,216.00,30.00
+SYN-043,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-043,Rehearsal audio,audio,1,1,896.00,
+SYN-043,10K lumen projector with 200 inch screen,video,2,2,3960.00,640.00
+SYN-043,Playback laptop and clicker kit,video,1,2,450.00,60.00
+SYN-043,Rehearsal video,video,1,1,980.00,
+SYN-043,FOH sound engineer,crew,1,2,1500.00,760.00
+SYN-043,Rehearsal crew,crew,1,1,750.00,
+SYN-043,Crew meals (per person per day),welfare,1,2,100.00,94.00
+SYN-043,Rehearsal welfare,welfare,1,1,50.00,
+SYN-043,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-039,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-039,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-039,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-039,Rehearsal audio,audio,1,1,896.00,
+SYN-039,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-039,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-039,Rehearsal video,video,1,1,2016.00,
+SYN-039,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-039,Rehearsal staging,staging,1,1,72.00,
+SYN-039,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-039,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-039,LED / video technician,crew,2,1,1100.00,540.00
+SYN-039,Rehearsal crew,crew,1,1,2700.00,
+SYN-039,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-039,Rehearsal welfare,welfare,1,1,50.00,
+SYN-039,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-008,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-008,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-008,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-008,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-008,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-008,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-008,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-008,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-006,L-Acoustics dV-DOSC package (outdoor),audio,1,1,8800.00,1600.00
+SYN-006,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-006,Rehearsal audio,audio,1,1,4160.00,
+SYN-006,LED wall P4.8 outdoor,video,24,1,4560.00,1440.00
+SYN-006,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-006,Rehearsal video,video,1,1,2184.00,
+SYN-006,Stage deck 4ft x 8ft,staging,24,1,1560.00,192.00
+SYN-006,Roofed outdoor stage structure,staging,1,,6500.00,2600.00
+SYN-006,100 kVA silent generator with diesel,staging,1,1,2400.00,1500.00
+SYN-006,Rehearsal staging,staging,1,1,1584.00,
+SYN-006,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-006,System / monitor technician,crew,1,1,550.00,280.00
+SYN-006,LED / video technician,crew,2,1,1100.00,540.00
+SYN-006,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-006,Rehearsal crew,crew,1,1,3280.00,
+SYN-006,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-006,Rehearsal welfare,welfare,1,1,300.00,
+SYN-006,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-046,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-046,Rehearsal audio,audio,2,2,1920.00,
+SYN-046,Moving head beam,lighting,8,1,2080.00,280.00
+SYN-046,Rehearsal lighting,lighting,2,2,1664.00,
+SYN-046,LED wall P3.9,video,32,1,5440.00,1600.00
+SYN-046,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-046,Rehearsal video,video,2,2,5072.00,
+SYN-046,Low fog / dry ice effect,sfx,2,,1500.00,600.00
+SYN-046,Kabuki drop for product reveal,sfx,1,,1400.00,350.00
+SYN-046,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-046,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-046,LED / video technician,crew,2,1,1100.00,540.00
+SYN-046,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-046,Rehearsal crew,crew,2,2,6280.00,
+SYN-046,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-046,Rehearsal welfare,welfare,2,2,300.00,
+SYN-046,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-047,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-047,Wireless headset mic (DPA),audio,2,1,440.00,56.00
+SYN-047,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-047,Rehearsal audio,audio,1,1,896.00,
+SYN-047,LED wall P2.9 indoor,video,18,1,4140.00,1260.00
+SYN-047,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-047,Rehearsal video,video,1,1,2016.00,
+SYN-047,Acrylic rostrum,staging,1,1,180.00,15.00
+SYN-047,Rehearsal staging,staging,1,1,72.00,
+SYN-047,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-047,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-047,LED / video technician,crew,2,1,1100.00,540.00
+SYN-047,Rehearsal crew,crew,1,1,2700.00,
+SYN-047,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-047,Rehearsal welfare,welfare,1,1,50.00,
+SYN-047,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-053,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-053,Rehearsal audio,audio,1,1,960.00,
+SYN-053,LED wall P3.9,video,6,1,1020.00,300.00
+SYN-053,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-053,Rehearsal video,video,1,1,768.00,
+SYN-053,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-053,LED / video technician,crew,2,1,1100.00,540.00
+SYN-053,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-053,Rehearsal crew,crew,1,1,2290.00,
+SYN-053,Outstation handling (crew),crew,1,,343.50,
+SYN-053,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-053,Outstation per diem (per person per day),welfare,6,1,480.00,420.00
+SYN-053,Crew accommodation (per room per night),welfare,3,1,570.00,480.00
+SYN-053,Rehearsal welfare,welfare,1,1,1200.00,
+SYN-053,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-053,Outstation petrol and toll (per km),transport,700,,2240.00,1680.00
+SYN-049,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-049,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-049,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-049,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-049,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-049,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-049,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-049,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-048,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-048,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-048,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-048,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-048,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-048,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-048,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-048,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-044,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-044,Rehearsal audio,audio,1,1,960.00,
+SYN-044,LED wall P3.9,video,6,1,1020.00,300.00
+SYN-044,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-044,Rehearsal video,video,1,1,768.00,
+SYN-044,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-044,LED / video technician,crew,2,1,1100.00,540.00
+SYN-044,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-044,Rehearsal crew,crew,1,1,2290.00,
+SYN-044,Outstation handling (crew),crew,1,,343.50,
+SYN-044,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-044,Outstation per diem (per person per day),welfare,6,1,480.00,420.00
+SYN-044,Crew accommodation (per room per night),welfare,3,1,570.00,480.00
+SYN-044,Rehearsal welfare,welfare,1,1,1200.00,
+SYN-044,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00
+SYN-044,Outstation petrol and toll (per km),transport,700,,2240.00,1680.00
+SYN-054,L-Acoustics Kara II line array package,audio,1,1,15500.00,2900.00
+SYN-054,X15 HiQ stage monitor,audio,6,1,960.00,120.00
+SYN-054,Wireless in-ear monitor set,audio,4,1,880.00,120.00
+SYN-054,Live band backline mic and DI kit,audio,1,1,900.00,120.00
+SYN-054,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-054,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-054,Rehearsal audio,audio,1,1,7936.00,
+SYN-054,Moving head spot,lighting,8,1,2560.00,360.00
+SYN-054,Audience blinder,lighting,6,1,540.00,60.00
+SYN-054,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-054,Rehearsal lighting,lighting,1,1,1800.00,
+SYN-054,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-054,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-054,Rehearsal video,video,1,1,1788.00,
+SYN-054,Stage deck 4ft x 8ft,staging,24,1,1560.00,192.00
+SYN-054,Rehearsal staging,staging,1,1,624.00,
+SYN-054,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-054,System / monitor technician,crew,1,1,550.00,280.00
+SYN-054,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-054,LED / video technician,crew,2,1,1100.00,540.00
+SYN-054,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-054,Rehearsal crew,crew,1,1,3980.00,
+SYN-054,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-054,Rehearsal welfare,welfare,1,1,300.00,
+SYN-054,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-051,"Conference sound package (4 point-source, compact desk)",audio,1,1,1800.00,320.00
+SYN-051,Rehearsal audio,audio,1,1,720.00,
+SYN-051,Moving head spot,lighting,6,1,1920.00,270.00
+SYN-051,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-051,Rehearsal lighting,lighting,1,1,1328.00,
+SYN-051,LED wall P2.9 indoor,video,15,1,3450.00,1050.00
+SYN-051,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-051,Rehearsal video,video,1,1,1740.00,
+SYN-051,CO2 jet,sfx,4,1,1280.00,360.00
+SYN-051,Project manager / show caller,crew,1,1,850.00,420.00
+SYN-051,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-051,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-051,LED / video technician,crew,2,1,1100.00,540.00
+SYN-051,Rehearsal crew,crew,1,1,3400.00,
+SYN-051,Crew meals (per person per day),welfare,1,1,50.00,47.00
+SYN-051,Rehearsal welfare,welfare,1,1,50.00,
+SYN-051,Van delivery and collection (Klang Valley),transport,1,,350.00,180.00
+SYN-050,L-Acoustics Kara II line array package,audio,1,1,15500.00,2900.00
+SYN-050,X15 HiQ stage monitor,audio,6,1,960.00,120.00
+SYN-050,Wireless in-ear monitor set,audio,4,1,880.00,120.00
+SYN-050,Live band backline mic and DI kit,audio,1,1,900.00,120.00
+SYN-050,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-050,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-050,Rehearsal audio,audio,1,1,7936.00,
+SYN-050,Moving head spot,lighting,8,1,2560.00,360.00
+SYN-050,Audience blinder,lighting,6,1,540.00,60.00
+SYN-050,grandMA3 lighting console,lighting,1,1,1400.00,160.00
+SYN-050,Rehearsal lighting,lighting,1,1,1800.00,
+SYN-050,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-050,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-050,Rehearsal video,video,1,1,1788.00,
+SYN-050,Stage deck 4ft x 8ft,staging,24,1,1560.00,192.00
+SYN-050,Rehearsal staging,staging,1,1,624.00,
+SYN-050,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-050,System / monitor technician,crew,1,1,550.00,280.00
+SYN-050,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-050,LED / video technician,crew,2,1,1100.00,540.00
+SYN-050,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-050,Rehearsal crew,crew,1,1,3980.00,
+SYN-050,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-050,Rehearsal welfare,welfare,1,1,300.00,
+SYN-050,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-045,L-Acoustics Kara II line array package,audio,1,1,7800.00,1400.00
+SYN-045,Wireless handheld mic (Shure ULX-D),audio,2,1,320.00,36.00
+SYN-045,Yamaha CL5 digital console (FOH),audio,1,1,1600.00,180.00
+SYN-045,Wireless frequency coordination,audio,1,,350.00,0.00
+SYN-045,Rehearsal audio,audio,1,1,3888.00,
+SYN-045,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,1,1,3200.00,520.00
+SYN-045,Rehearsal lighting,lighting,1,1,1280.00,
+SYN-045,LED wall P3.9,video,21,1,3570.00,1050.00
+SYN-045,LED processor and video switcher,video,1,1,900.00,120.00
+SYN-045,Rehearsal video,video,1,1,1788.00,
+SYN-045,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-045,System / monitor technician,crew,1,1,550.00,280.00
+SYN-045,Lighting designer / operator,crew,1,1,700.00,340.00
+SYN-045,LED / video technician,crew,2,1,1100.00,540.00
+SYN-045,Stagehand / loader,crew,4,1,880.00,480.00
+SYN-045,Rehearsal crew,crew,1,1,3980.00,
+SYN-045,Crew meals (per person per day),welfare,6,1,300.00,282.00
+SYN-045,Rehearsal welfare,welfare,1,1,300.00,
+SYN-045,"5-ton lorry (Klang Valley, return)",transport,1,,1200.00,650.00
+SYN-052,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,1,1,2400.00,420.00
+SYN-052,LED par / uplight,lighting,12,1,660.00,72.00
+SYN-052,Cold spark machine,sfx,4,1,1120.00,280.00
+SYN-052,Low fog / dry ice effect,sfx,1,,750.00,300.00
+SYN-052,FOH sound engineer,crew,1,1,750.00,380.00
+SYN-052,Stagehand / loader,crew,2,1,440.00,240.00
+SYN-052,Crew meals (per person per day),welfare,3,1,150.00,141.00
+SYN-052,"3-ton lorry (Klang Valley, return)",transport,1,,750.00,420.00

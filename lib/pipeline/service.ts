@@ -11,7 +11,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AIProvider } from '@/lib/ai/provider';
 import { prematch } from '@/lib/ai/catalogue';
 import { extractChange } from '@/lib/ai/change';
-import { askQuestion } from '@/lib/ai/question';
 import { loadWorkspace, type WorkspaceData } from '@/lib/db/load-workspace';
 import { logEvent } from '@/lib/db/events';
 import { eventSource, type EventSource } from '@/lib/db/source-tag';
@@ -28,6 +27,8 @@ import { VerticalConfig } from '@/lib/domain/vertical-config';
 import { redact } from '@/lib/privacy/redact';
 import { applyFreeTextAnswer, applyOptionAnswer, type OpenQuestion } from './answer';
 import type { Emit } from './emitter';
+import { parseDay, todayIn } from './reports';
+import { questionText, tidyAfterOps, tidyOps, tidySpec } from './tidy';
 import { asrStage, extractStage, streamReceipt, type WorkspaceContext } from './stages';
 
 export type Actor = { userId: string; isTeam: boolean };
@@ -187,37 +188,12 @@ async function saveInbound(db: SupabaseClient, input: CommonInput, patch: Record
 // ---------------------------------------------------------------------------
 // Questions
 
-async function phraseQuestion(
-  deps: ServiceDeps,
-  loaded: Loaded,
-  spec: JobSpec,
-  amb: Ambiguity,
-): Promise<{ prompt: string; options: { id: string; label: string; ops: ChangeOp[] }[] }> {
-  const cfg = VerticalConfig.parse(loaded.ctx.config);
-  const lineIdx = /^lines\[(\d+)\]/.exec(amb.field_path)?.[1];
-  const base = amb.candidate_options.slice(0, 4);
-  const phrased = await askQuestion(
-    {
-      workspace_name: loaded.ctx.workspace_name,
-      owner_language: cfg.pdf?.language === 'ms' ? 'ms' : 'mixed',
-      job_title: spec.title,
-      show_dates_human: spec.show_dates.join(', ') || '(unknown)',
-      pax_human: spec.pax === null ? '(unknown)' : `${spec.pax} pax`,
-      code: amb.code,
-      field_path: amb.field_path,
-      evidence: lineIdx !== undefined ? (spec.lines[Number(lineIdx)]?.free_text ?? '') : '',
-      options: base.map((o) => ({ id: o.id, meaning: o.label })),
-    },
-    deps.llm,
-  );
-  const options = base.map((o, i) => ({ id: o.id, label: phrased.options[i]?.label ?? o.label, ops: o.ops }));
+function phraseQuestion(spec: JobSpec, amb: Ambiguity): { prompt: string; options: { id: string; label: string; ops: ChangeOp[] }[] } {
+  const options = amb.candidate_options.slice(0, 4).map((o) => ({ id: o.id, label: o.label, ops: o.ops }));
   // the table requires 2–4 options; free-text questions get type/skip buttons
   if (options.length < 2) options.push(FREE_OPTION);
   if (options.length < 2) options.push(SKIP_OPTION);
-  const said = lineIdx !== undefined ? spec.lines[Number(lineIdx)]?.free_text : undefined;
-  let prompt = amb.code === 'MISSING_SHOW_DATES' ? 'Bila tarikh majlis? / When is the event date?' : phrased.question;
-  if (said && !prompt.toLowerCase().includes(said.toLowerCase())) prompt = `"${said}": ${prompt}`;
-  return { prompt, options };
+  return { prompt: questionText(amb, spec), options };
 }
 
 async function saveQuestion(
@@ -229,7 +205,7 @@ async function saveQuestion(
   amb: Ambiguity,
   changeRequestId: string | null,
 ): Promise<QuestionOut> {
-  const q = await phraseQuestion(deps, loaded, spec, amb);
+  const q = phraseQuestion(spec, amb);
   const row = check(
     await deps.db
       .from('questions')
@@ -438,7 +414,7 @@ async function extractAndCreate(
     }
   }
 
-  let spec = extracted.spec;
+  let spec = tidySpec(extracted.spec, loaded.ctx.catalogue, transcript, day.date);
   let clientId: string | null = null;
   const label = await deps.db.rpc('next_client_label', { ws: input.workspaceId });
   if (!label.error && typeof label.data === 'string') {
@@ -511,7 +487,9 @@ export async function answerQuestion(
   let next: JobSpec | null = null;
   if (input.optionId === 'skip') next = spec;
   else if (input.optionId !== undefined) next = applyOptionAnswer(spec, open, input.optionId, loaded.ctx.catalogue, loaded.ctx.rules);
-  else if (input.freeText) {
+  else if (input.freeText && q.ambiguity_code === 'MISSING_SHOW_DATES' && parseDay(input.freeText, todayIn(loaded.timeZone))) {
+    next = { ...spec, show_dates: [parseDay(input.freeText, todayIn(loaded.timeZone))!] };
+  } else if (input.freeText) {
     next = await applyFreeTextAnswer(spec, open, redact(input.freeText), loaded.ctx, deps.llm);
     if (next && JSON.stringify(next) === JSON.stringify(spec)) next = null;
   }
@@ -543,11 +521,14 @@ export async function answerQuestion(
   const baseline = await baselineFor(deps.db, job);
   const diff = baseline ? diffQuotes(baseline, priced) : null;
   const v = await createVersion(deps, loaded, input, { jobId: job.id, spec: next, result: priced, parentId: job.current_version_id, changeRequestId: q.change_request_id });
+  let changeSummary: { en: string; ms: string } | null = null;
   if (q.change_request_id) {
+    const cr = check(await deps.db.from('change_requests').select('summary').eq('id', q.change_request_id).maybeSingle(), 'change load') as { summary: string | null } | null;
+    if (cr?.summary) changeSummary = { en: cr.summary, ms: cr.summary };
     check(await deps.db.from('change_requests').update({ status: 'applied', result_version_id: v.id }).eq('id', q.change_request_id), 'change update');
     await logEvent(deps.db, { workspaceId: input.workspaceId, type: 'change.applied', source: loaded.source, actorId: input.actor.userId, jobId: job.id, versionId: v.id, payload: { version: v.version } });
   }
-  return { kind: 'draft', jobId: job.id, versionId: v.id, version: v.version, spec: next, result: priced, diff, changeSummary: null, notApplied: [] };
+  return { kind: 'draft', jobId: job.id, versionId: v.id, version: v.version, spec: next, result: priced, diff, changeSummary, notApplied: [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -592,16 +573,19 @@ export async function applyChange(
     console.error(JSON.stringify({ level: 'error', msg: 'change_failed', detail: change.detail.slice(0, 300) }));
     return fail("Couldn't work out the change — type it in one line?", 'Tak dapat faham perubahan — boleh taip dalam satu baris?');
   }
-  const { spec: next, rejected } = applyOps(spec, change.ops, loaded.ctx.catalogue, loaded.ctx.rules);
+  const ops = tidyOps(change.ops, spec);
+  const applied = applyOps(spec, ops, loaded.ctx.catalogue, loaded.ctx.rules);
+  const next = tidyAfterOps(applied.spec, loaded.ctx.catalogue);
+  const rejected = applied.rejected;
   const notApplied = [
     ...rejected.map((r) => r.op.evidence || r.reason),
     ...change.held.map((h) => (h as { evidence?: string }).evidence ?? '').filter(Boolean),
   ];
-  if (change.ops.length === rejected.length) {
+  if (ops.length === rejected.length) {
     const unclear = notApplied.length ? ` (unclear: ${notApplied.join('; ')})` : '';
     return fail(`I didn't change anything${unclear}. Say it more specifically?`, 'Tiada perubahan dibuat. Boleh nyatakan dengan lebih jelas?');
   }
-  await deps.emit?.({ type: 'ops', at: new Date().toISOString(), ops: change.ops, rejected, summary: change.summary_en });
+  await deps.emit?.({ type: 'ops', at: new Date().toISOString(), ops, rejected, summary: change.summary_en });
 
   const cr = check(
     await deps.db
@@ -611,7 +595,7 @@ export async function applyChange(
         job_id: job.id,
         inbound_message_id: input.inboundId ?? null,
         base_version_id: job.current_version_id,
-        ops: change.ops,
+        ops,
         summary: change.summary_en,
         status: 'pending',
       })

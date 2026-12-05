@@ -1,0 +1,45 @@
+code,name,unit,owned,subrent_rm_per_day,first_call
+KARA2,L-Acoustics Kara II element,pcs,24,150.00,LightWave (in-house partner)
+DVDOSC,L-Acoustics dV-DOSC element,pcs,16,130.00,Gemilang Audio Hire
+SB28,SB28 subwoofer,pcs,12,140.00,LightWave (in-house partner)
+KS28,KS28 subwoofer,pcs,6,170.00,LightWave (in-house partner)
+LA12X,LA12X amplified controller,pcs,10,220.00,LightWave (in-house partner)
+X15,X15 HiQ monitor,pcs,16,80.00,LightWave (in-house partner)
+X12,X12 point source,pcs,14,85.00,Gemilang Audio Hire
+IEM,In-ear monitor set,pcs,6,110.00,Frekuensi Wireless
+ULXD-HH,Wireless handheld mic,pcs,20,70.00,Frekuensi Wireless
+ULXD-LAP,Wireless lapel mic,pcs,10,70.00,Frekuensi Wireless
+ULXD-HS,Wireless headset mic,pcs,6,95.00,Frekuensi Wireless
+SM58,Wired mic,pcs,48,10.00,LightWave (in-house partner)
+GOOSE,Gooseneck pair,pair,4,50.00,Gemilang Audio Hire
+BANDKIT,Backline mic and DI kit,set,2,400.00,Gemilang Audio Hire
+CL5,Yamaha CL5,pcs,3,700.00,LightWave (in-house partner)
+CON-SQ5,SQ-5 console,pcs,4,250.00,LightWave (in-house partner)
+INTERCOM,Intercom set,set,3,180.00,LightWave (in-house partner)
+MH-BEAM,Moving head beam,pcs,16,120.00,LightWave (in-house partner)
+MH-SPOT,Moving head spot,pcs,16,160.00,LightWave (in-house partner)
+MH-WASH,Moving head wash,pcs,12,140.00,LightWave (in-house partner)
+PAR,LED par,pcs,64,18.00,LightWave (in-house partner)
+FSPOT,Follow-spot,pcs,4,220.00,Sinar Pentas Lighting
+BLINDER,Blinder,pcs,12,35.00,Sinar Pentas Lighting
+PROFILE,Profile light,pcs,16,45.00,LightWave (in-house partner)
+HAZER,Hazer,pcs,4,100.00,LightWave (in-house partner)
+MA3,grandMA3 console,pcs,2,650.00,LightWave (in-house partner)
+LED-P29,LED P2.9 cabinets,sqm,18,120.00,Piksel Visual Rental
+LED-P39,LED P3.9 cabinets,sqm,48,85.00,LightWave (in-house partner)
+LED-P48,LED P4.8 outdoor cabinets,sqm,36,95.00,Piksel Visual Rental
+VPROC,LED processor / switcher,set,3,420.00,LightWave (in-house partner)
+PROJ,Projector and screen,set,3,480.00,Piksel Visual Rental
+CAM,Camera kit,set,2,450.00,Piksel Visual Rental
+TV55,55 inch TV,pcs,8,90.00,Piksel Visual Rental
+PLAYBACK,Playback kit,set,4,110.00,LightWave (in-house partner)
+DECK,Stage deck 4x8,pcs,40,30.00,Rangka Jaya Structures
+TRUSS,Truss metres,m,90,15.00,Rangka Jaya Structures
+ROOF,Outdoor roof structure,set,1,4200.00,Rangka Jaya Structures
+MOTOR,Chain motor,pcs,8,120.00,Rangka Jaya Structures
+ROSTRUM,Rostrum,pcs,3,70.00,Rangka Jaya Structures
+DRAPE,Drape metres,m,80,12.00,Rangka Jaya Structures
+CO2,CO2 jet,pcs,6,180.00,Efek Ajaib SFX
+SPARK,Cold spark machine,pcs,8,150.00,Efek Ajaib SFX
+LORRY3,3-ton lorry,vehicle,2,520.00,Maju Logistik
+LORRY5,5-ton lorry,vehicle,2,850.00,Maju Logistik

@@ -32,7 +32,7 @@ RULES
 1. Refer to existing lines by their line_id from CURRENT JOB. Use item_ref only for new lines.
 2. "cancel / buang / tak payah / remove" -> remove_line. "tambah lagi 2 / add 2 more" on an existing line -> update_line with the NEW TOTAL quantity
    (current quantity + added). "jadi 350 / naik jadi 350 orang" -> set_pax 350 (or update_line quantity for that line).
-3. "add 2 rehearsal days / 2 hari rehearsal" -> set_rehearsal count 2 (add to existing rehearsal count if the client says "another"). dates null unless the client says them.
+3. A "setup day" or "load-in day" is a rehearsal day, never an item. "add 2 rehearsal days / 2 hari rehearsal" -> set_rehearsal count 2 (add to existing rehearsal count if the client says "another"). dates null unless the client says them.
 4. Date moves ("tukar ke Sabtu", "shift to the 19th") -> set_show_dates with all new show dates. Today is {{message_date}} ({{message_weekday}}).
 5. Items not in CATALOGUE -> add_line with item_ref null.
 6. If the client says "the rest stays the same / yang lain sama", output only the changes.

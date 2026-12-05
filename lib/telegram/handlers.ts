@@ -61,6 +61,8 @@ export type HandlerDeps = {
   botUsername: string;
   /** transcribe → price → reply; runs inside runAfter */
   process?: (task: InboundTask) => Promise<void>;
+  /** owner questions: /gear, /out, /money, /supplier, /paid */
+  command?: (input: { name: string; args: string; chatId: number; workspaceId: string; userId: string; replyJobId: string | null }) => Promise<string | null>;
   /** open jobs for /kerja */
   listJobs?: (workspaceId: string) => Promise<{ title: string; status: string }[]>;
 };
@@ -121,7 +123,7 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
   if (msg.text === '/baru') return handleModeCommand(deps, chatId, 'new');
   if (msg.text === '/kerja') return handleKerja(deps, chatId, link.workspace_id);
   if (msg.text === '/bantuan') {
-    await deps.sendMessage(chatId, 'Forward a client voice note or message. Commands: /baru (force new), /kerja (open jobs), /ulang (re-voiced), /bantuan (help).');
+    await deps.sendMessage(chatId, 'Forward a client voice note or message.\n\n/gear 19 dec — what is free that day\n/out — what is out now and due back\n/money — last week and next 6 weeks\n/supplier lighting — who to sub-rent from\n/paid — reply to a job when the client pays\n/kerja — open jobs\n/baru — treat next note as a new job');
     return 'help';
   }
   if (msg.text === '/ulang') {
@@ -133,6 +135,22 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
     }
     await deps.sendMessage(chatId, 'Nota seterusnya akan ditanda sebagai re-voiced (real_revoiced). / Next note will be marked as re-voiced.');
     return 'ulang';
+  }
+
+  const slash = /^\/([a-z]+)(?:@\w+)?(?:\s+([\s\S]*))?$/i.exec(msg.text ?? '');
+  if (slash && deps.command) {
+    const answer = await deps.command({
+      name: slash[1]!.toLowerCase(),
+      args: (slash[2] ?? '').trim(),
+      chatId,
+      workspaceId: link.workspace_id,
+      userId: link.user_id,
+      replyJobId: await repliedJobId(deps, chatId, msg.reply_to_message?.message_id),
+    });
+    if (answer !== null) {
+      await deps.sendMessage(chatId, answer);
+      return `command_${slash[1]!.toLowerCase()}`;
+    }
   }
 
   // text message (not a command) → same as voice with text input

@@ -69,6 +69,8 @@ export type CardOptions = {
   jobId?: string;
   appUrl?: string;
   notApplied?: string[];
+  /** instalment lines, e.g. 50/30/20 */
+  plan?: string[];
 };
 
 const TELEGRAM_LIMIT = 3900;
@@ -98,6 +100,7 @@ function alertLines(result: QuoteResult): string[] {
   for (const i of result.capacity?.items ?? []) {
     if (i.max_shortfall === 0) continue; // 'tight' is not a shortfall
     out.push(`⚠ ${i.message}`);
+    if (i.subrent) out.push(`   → call ${i.subrent.supplier_label} for ${i.subrent.quantity}`);
   }
   for (const w of result.warnings) if (w.severity !== 'info') out.push(`⚠ ${w.message}`);
   if (!result.can_approve) out.push('Fix the gaps (reply with the details) before approval.');
@@ -132,6 +135,7 @@ export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLab
     `Subtotal ${formatRM(t.subtotal_sen)} · SST ${formatRM(t.tax_sen)}`,
     `Total ${formatRM(t.total_sen)} · Deposit ${(t.deposit_rate_bps / 100).toFixed(0)}% ${formatRM(t.deposit_required_sen)}`,
     `${clashCount} clashes${marginBps !== null ? ` · margin ${(marginBps / 100).toFixed(1)}%` : ''}`,
+    ...(opts.plan?.length ? ['', ...opts.plan] : []),
     '',
     ...items,
     ...(alerts.length ? ['', ...alerts] : []),
@@ -177,7 +181,9 @@ export function formatDiffMessage(
     money('total_sen', 'Total'),
     money('deposit_required_sen', 'Deposit required'),
     `Paid so far: ${formatRM(result.totals.amount_paid_sen)}`,
-    money('balance_due_sen', 'Balance due'),
+    // with money already received, "before → after" would compare unlike balances
+    result.totals.amount_paid_sen > 0 ? `Balance due now: ${formatRM(result.totals.balance_due_sen)}` : money('balance_due_sen', 'Balance due'),
+    ...(opts.plan?.length ? ['', ...opts.plan] : []),
     ...(gear.length ? ['', 'Gear:', ...gear] : []),
     ...(crew.length ? ['', 'Crew:', ...crew] : []),
     ...(alerts.length ? ['', ...alerts] : []),

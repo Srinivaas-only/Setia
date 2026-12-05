@@ -112,7 +112,7 @@ export function findAmbiguities(
   for (const l of spec.lines) {
     if (l.item_ref === null) continue;
     if (l.confidence < th.min_line_confidence) {
-      const options = topAlternatives(l.item_ref, catalogue, prematches, l.id);
+      const options = topAlternatives(l.item_ref, catalogue, forLine(prematches, l.free_text), l.id);
       amb.push({
         code: 'ITEM_AMBIGUOUS',
         field_path: `lines[${l.id}].item_ref`,
@@ -120,8 +120,8 @@ export function findAmbiguities(
         blocking: true,
         candidate_options: options,
       });
-    } else if (prematchConflicted(l.item_ref, prematches, th)) {
-      const options = topAlternatives(l.item_ref, catalogue, prematches, l.id);
+    } else if (prematchConflicted(l.item_ref, forLine(prematches, l.free_text), th)) {
+      const options = topAlternatives(l.item_ref, catalogue, forLine(prematches, l.free_text), l.id);
       amb.push({
         code: 'ITEM_AMBIGUOUS',
         field_path: `lines[${l.id}].item_ref`,
@@ -135,7 +135,7 @@ export function findAmbiguities(
   // ---- 6. UNKNOWN_ITEM ----
   for (const l of spec.lines) {
     if (l.item_ref !== null) continue;
-    const candidates = aliasCandidates(l.free_text, catalogue, prematches).slice(0, 2);
+    const candidates = aliasCandidates(l.free_text, catalogue, forLine(prematches, l.free_text)).slice(0, 2);
     const options: Ambiguity['candidate_options'] = candidates.map((c, i) => ({
       id: `o${i + 1}`,
       label: `${c.name} (${c.code})`,
@@ -272,7 +272,7 @@ function topAlternatives(
     scores.set(p.code, Math.max(scores.get(p.code) ?? 0, p.score));
   }
   const current = catalogue.items[currentCode];
-  if (current) scores.set(currentCode, Math.max(scores.get(currentCode) ?? 0, 0.6));
+  if (current) scores.set(currentCode, 2); // the current reading is offered first
   const top = [...scores.entries()]
     .filter(([code]) => catalogue.items[code])
     .sort((a, b) => b[1] - a[1])
@@ -329,15 +329,19 @@ function aliasCandidates(
   return out.sort((a, b) => b.score - a.score);
 }
 
+/** Only the alias hits that came from this line's own words. */
+function forLine(prematches: Prematch[], freeText: string): Prematch[] {
+  const clean = (v: string) => ` ${v.toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim()} `;
+  const text = clean(freeText);
+  return prematches.filter((p) => text.includes(clean(p.phrase)));
+}
+
+/** Ask when this line's words point at another item at least as strongly as at the chosen one. */
 function prematchConflicted(code: string, prematches: Prematch[], th: { alias_prematch_min: number }): boolean {
-  const top2 = prematches
-    .map((p) => ({ code: p.code, score: p.score }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 2);
-  if (top2.length < 2) return false;
-  if (top2[0]!.score < th.alias_prematch_min) return false;
-  // top-2 within 0.1 and the spec chose the lower one
-  return top2[1]!.score >= top2[0]!.score - 0.1 && top2[1]!.code !== code && top2[1]!.code !== top2[0]!.code;
+  const best = (match: (c: string) => boolean) => Math.max(0, ...prematches.filter((p) => match(p.code)).map((p) => p.score));
+  const chosen = best((c) => c === code);
+  const other = best((c) => c !== code);
+  return chosen < 1 && other >= th.alias_prematch_min && other >= chosen - 0.1;
 }
 
 function fmt(n: number): string {

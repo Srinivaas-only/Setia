@@ -1,0 +1,55 @@
+ref,client,title,type,venue,pax,setup_dates,show_dates,status,subtotal_rm,sst_rm,total_rm,paid_rm,outstanding_rm
+SYN-021,Client U,"Annual dinner, WTC KL",annual dinner,WTC KL,500,2026-10-03,2026-10-04,completed,30256.00,2010.56,32266.56,32266.56,0.00
+SYN-025,Client Y,"Wedding reception, MITEC",wedding,MITEC,800,,2026-10-04,completed,7020.00,500.40,7520.40,7520.40,0.00
+SYN-020,Client T,"Community carnival stage, Dataran Shah Alam",outdoor,Dataran Shah Alam,1100,2026-10-09,2026-10-10 2026-10-11,completed,62044.00,3961.44,66005.44,66005.44,0.00
+SYN-018,Client R,"Appreciation night, Sunway Pyramid Convention",annual dinner,Sunway Pyramid Convention,400,,2026-10-14,completed,6470.00,430.00,6900.00,6900.00,0.00
+SYN-019,Client S,"Car launch and reveal, MIECC",car launch,MIECC,250,2026-10-14 2026-10-15,2026-10-16,completed,32996.00,2250.16,35246.16,35246.16,0.00
+SYN-014,Client N,"Leadership summit, One World Hotel",conference,One World Hotel,200,2026-10-15,2026-10-16,completed,16644.00,1115.64,17759.64,17759.64,0.00
+SYN-017,Client Q,"Industry conference, PICC",conference,PICC,400,2026-10-17,2026-10-18 2026-10-19,completed,13418.00,860.08,14278.08,14278.08,0.00
+SYN-016,Client P,"Appreciation night, Putrajaya Marriott",annual dinner,Putrajaya Marriott,450,,2026-10-19,completed,6470.00,430.00,6900.00,6900.00,0.00
+SYN-015,Client O,"Annual dinner, One World Hotel",annual dinner,One World Hotel,350,2026-10-20,2026-10-21,completed,30256.00,2010.56,32266.56,32266.56,0.00
+SYN-024,Client X,"Product launch, One World Hotel",product launch,One World Hotel,350,2026-10-23,2026-10-24,cancelled,21788.00,1477.88,23265.88,0.00,0.00
+SYN-022,Client V,"Industry conference, One World Hotel",conference,One World Hotel,300,2026-10-24,2026-10-25 2026-10-26,completed,13418.00,860.08,14278.08,14278.08,0.00
+SYN-023,Client W,"Appreciation night, Putrajaya Marriott",annual dinner,Putrajaya Marriott,350,,2026-10-24,completed,6470.00,430.00,6900.00,6900.00,0.00
+SYN-012,Client L,"Appreciation night, Axiata Arena concourse",annual dinner,Axiata Arena concourse,250,,2026-10-26,cancelled,6470.00,430.00,6900.00,0.00,0.00
+SYN-013,Client M,"Community carnival stage, Dataran Shah Alam",outdoor,Dataran Shah Alam,950,2026-10-27,2026-10-28 2026-10-29,completed,62044.00,3961.44,66005.44,66005.44,0.00
+SYN-028,Client B1,"Car launch and reveal, Setia City Convention Centre",car launch,Setia City Convention Centre,200,2026-11-03 2026-11-04,2026-11-05,completed,32996.00,2250.16,35246.16,35246.16,0.00
+SYN-033,Client G1,"Leadership summit, Setia City Convention Centre",conference,Setia City Convention Centre,300,2026-11-05,2026-11-06,completed,16644.00,1115.64,17759.64,17759.64,0.00
+SYN-032,Client F1,"Community carnival stage, Dataran Shah Alam",outdoor,Dataran Shah Alam,1850,2026-11-07,2026-11-08 2026-11-09,completed,62044.00,3961.44,66005.44,66005.44,0.00
+SYN-035,Client I1,"Wedding reception, KLCC Convention Centre",wedding,KLCC Convention Centre,550,,2026-11-09,completed,7020.00,500.40,7520.40,7520.40,0.00
+SYN-026,Client Z,"Showcase concert, Sunway Pyramid Convention",concert,Sunway Pyramid Convention,1950,2026-11-11,2026-11-12,completed,47028.00,3016.88,50044.88,50044.88,0.00
+SYN-030,Client D1,"Industry conference, MIECC",conference,MIECC,250,2026-11-12,2026-11-13 2026-11-14,completed,13418.00,860.08,14278.08,14278.08,0.00
+SYN-029,Client C1,"Leadership summit, PICC",conference,PICC,300,2026-11-13,2026-11-14,completed,16644.00,1115.64,17759.64,17759.64,0.00
+SYN-031,Client E1,"Appreciation night, Putrajaya Marriott",annual dinner,Putrajaya Marriott,200,,2026-11-16,completed,6470.00,430.00,6900.00,6900.00,0.00
+SYN-034,Client H1,"Roadshow dinner, Persada Johor",outstation,Persada Johor,450,2026-11-19,2026-11-20,completed,16361.50,1187.96,17549.46,17549.46,0.00
+SYN-038,Client L1,"Leadership summit, KLCC Convention Centre",conference,KLCC Convention Centre,300,2026-11-19,2026-11-20,cancelled,16644.00,1115.64,17759.64,0.00,0.00
+SYN-037,Client K1,"Roadshow dinner, SPICE Arena",outstation,SPICE Arena,600,2026-11-21,2026-11-22,completed,16361.50,1187.96,17549.46,17549.46,0.00
+SYN-009,Client I,University convocation concert,concert,MIECC,1800,2026-11-27,2026-11-28,completed,47028.00,3016.88,50044.88,50044.88,0.00
+SYN-027,Client A1,"Industry conference, Putrajaya Marriott",conference,Putrajaya Marriott,200,2026-11-27,2026-11-28 2026-11-29,completed,13418.00,860.08,14278.08,11422.42,2855.66
+SYN-036,Client J1,"Appreciation night, PICC",annual dinner,PICC,400,,2026-11-28,completed,6470.00,430.00,6900.00,6900.00,0.00
+SYN-001,Client A,Insurance group annual dinner,annual dinner,One World Hotel,700,2026-12-04,2026-12-05,confirmed,34456.00,2262.56,36718.56,18359.00,18359.56
+SYN-002,Client B,"Wedding reception, Setia Alam",wedding,Setia City Convention Centre,600,,2026-12-05,confirmed,7020.00,500.40,7520.40,3760.00,3760.40
+SYN-003,Client C,Education summit,conference,PICC,300,2026-12-05,2026-12-06 2026-12-07,confirmed,13418.00,860.08,14278.08,7139.00,7139.08
+SYN-007,Client G,EV launch and reveal,car launch,MITEC,350,2026-12-10 2026-12-11,2026-12-12,quoted,32996.00,2250.16,35246.16,0.00,35246.16
+SYN-040,Client N1,"Roadshow dinner, SPICE Arena",outstation,SPICE Arena,650,2026-12-11,2026-12-12,quoted,16361.50,1187.96,17549.46,0.00,17549.46
+SYN-011,Client K,Sales kick-off night,annual dinner,Sunway Pyramid Convention,280,,2026-12-13,cancelled,6470.00,430.00,6900.00,0.00,0.00
+SYN-042,Client P1,"Leadership summit, Putrajaya Marriott",conference,Putrajaya Marriott,350,2026-12-13,2026-12-14,quoted,16644.00,1115.64,17759.64,0.00,17759.64
+SYN-041,Client O1,"Annual dinner, Axiata Arena concourse",annual dinner,Axiata Arena concourse,900,2026-12-16,2026-12-17,confirmed,34456.00,2262.56,36718.56,18359.00,18359.56
+SYN-004,Client D,"Bank annual dinner, KLCC",annual dinner,KLCC Convention Centre,1500,2026-12-18,2026-12-19,confirmed,46180.00,2986.00,49166.00,24583.00,24583.00
+SYN-005,Client E,Year-end showcase,concert,Axiata Arena concourse,1100,,2026-12-19,confirmed,17770.00,1139.80,18909.80,9455.00,9454.80
+SYN-010,Client J,Beverage launch (licensing delay),product launch,WTC KL,250,2026-12-19,2026-12-20,postponed,21788.00,1477.88,23265.88,11633.00,11632.88
+SYN-043,Client Q1,"Industry conference, MIECC",conference,MIECC,250,2026-12-20,2026-12-21 2026-12-22,confirmed,13418.00,860.08,14278.08,7139.00,7139.08
+SYN-039,Client M1,"Leadership summit, KLCC Convention Centre",conference,KLCC Convention Centre,250,2026-12-22,2026-12-23,quoted,16644.00,1115.64,17759.64,0.00,17759.64
+SYN-008,Client H,"Year-end wedding, Putrajaya",wedding,Putrajaya Marriott,800,,2026-12-26,quoted,7020.00,500.40,7520.40,0.00,7520.40
+SYN-006,Client F,New Year countdown stage,outdoor,Dataran Shah Alam,2500,2026-12-30,2026-12-31,confirmed,42608.00,2723.68,45331.68,22666.00,22665.68
+SYN-046,Client T1,"Car launch and reveal, Axiata Arena concourse",car launch,Axiata Arena concourse,400,2027-01-01 2027-01-02,2027-01-03,quoted,32996.00,2250.16,35246.16,0.00,35246.16
+SYN-047,Client U1,"Leadership summit, Axiata Arena concourse",conference,Axiata Arena concourse,400,2027-01-04,2027-01-05,confirmed,16644.00,1115.64,17759.64,8880.00,8879.64
+SYN-053,Client A2,"Roadshow dinner, Ipoh Convention Centre",outstation,Ipoh Convention Centre,450,2027-01-06,2027-01-07,postponed,16361.50,1187.96,17549.46,8775.00,8774.46
+SYN-049,Client W1,"Wedding reception, MITEC",wedding,MITEC,850,,2027-01-08,confirmed,7020.00,500.40,7520.40,3760.00,3760.40
+SYN-048,Client V1,"Wedding reception, MIECC",wedding,MIECC,750,,2027-01-09,quoted,7020.00,500.40,7520.40,0.00,7520.40
+SYN-044,Client R1,"Roadshow dinner, Persada Johor",outstation,Persada Johor,350,2027-01-11,2027-01-12,confirmed,16361.50,1187.96,17549.46,8775.00,8774.46
+SYN-054,Client B2,"Showcase concert, Setia City Convention Centre",concert,Setia City Convention Centre,2750,2027-01-16,2027-01-17,confirmed,52628.00,3352.88,55980.88,27990.00,27990.88
+SYN-051,Client Y1,"Product launch, Putrajaya Marriott",product launch,Putrajaya Marriott,300,2027-01-17,2027-01-18,confirmed,21788.00,1477.88,23265.88,11633.00,11632.88
+SYN-050,Client X1,"Showcase concert, KLCC Convention Centre",concert,KLCC Convention Centre,2750,2027-01-21,2027-01-22,confirmed,52628.00,3352.88,55980.88,27990.00,27990.88
+SYN-045,Client S1,"Annual dinner, Sunway Pyramid Convention",annual dinner,Sunway Pyramid Convention,750,2027-01-25,2027-01-26,quoted,34456.00,2262.56,36718.56,0.00,36718.56
+SYN-052,Client Z1,"Wedding reception, WTC KL",wedding,WTC KL,600,,2027-01-27,confirmed,7020.00,500.40,7520.40,3760.00,3760.40

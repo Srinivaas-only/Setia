@@ -1,0 +1,68 @@
+code,name,category,unit,unit_label,rate_rm,cost_rm,aliases
+PKG-KARA,L-Acoustics Kara II line array package,audio,per_day,package,0.00,0.00,kara|kara system|line array|big sound|concert sound|sound besar|full PA|main PA|dinner sound|sistem bunyi besar
+PKG-DVDOSC,L-Acoustics dV-DOSC package (outdoor),audio,per_day,package,8800.00,1600.00,dvdosc|dv dosc|outdoor line array|padang sound|sound luar
+PKG-CONF,"Conference sound package (4 point-source, compact desk)",audio,per_day,package,1800.00,320.00,conference sound|simple sound|sound simple|small PA|PA kecil|seminar sound|sound untuk talk
+PKG-WED,"Wedding / dinner sound package (tops, subs, 2 mics)",audio,per_day,package,2400.00,420.00,wedding sound|sound kahwin|majlis sound|PA kahwin|reception sound
+SPK-KARA2,Kara II element (extra),audio,per_day,pcs,320.00,45.00,extra kara|kara box|array element
+SUB-KS28,KS28 subwoofer (extra),audio,per_day,pcs,280.00,40.00,extra sub|subwoofer|bass bin|sub tambah
+SPK-DELAY,Delay / fill speaker X12,audio,per_day,pcs,180.00,25.00,delay speaker|fill speaker|front fill|speaker belakang
+MON-X15,X15 HiQ stage monitor,audio,per_day,pcs,160.00,20.00,monitor|wedge|foldback|monitor speaker
+IEM,Wireless in-ear monitor set,audio,per_day,set,220.00,30.00,iem|in ear|in-ear monitor|earpiece penyanyi
+MIC-HH,Wireless handheld mic (Shure ULX-D),audio,per_day,pcs,160.00,18.00,wireless mic|handheld|wireless handheld|mic tangan|mic wireless|cordless mic
+MIC-LAP,Wireless lapel mic,audio,per_day,pcs,160.00,18.00,lapel|clip on mic|clip-on|mic kolar|lavalier
+MIC-HS,Wireless headset mic (DPA),audio,per_day,pcs,220.00,28.00,headset mic|headmic|mic kepala|madonna mic
+MIC-WIRED,Wired vocal / instrument mic,audio,per_day,pcs,30.00,3.00,wired mic|sm58|mic biasa|instrument mic
+MIC-GOOSE,Podium gooseneck mic pair,audio,per_day,pair,120.00,15.00,podium mic|gooseneck|mic rostrum|mic pentas ucapan
+BAND-KIT,Live band backline mic and DI kit,audio,per_day,set,900.00,120.00,band setup|live band|backline|band kit|setup band
+CON-CL5,Yamaha CL5 digital console (FOH),audio,per_day,pcs,1600.00,180.00,console|mixer|mixing desk|FOH desk|cl5
+CON-SQ5,Allen & Heath SQ-5 compact console,audio,per_day,pcs,600.00,70.00,small mixer|compact console|sq5|mixer kecil
+RF-COORD,Wireless frequency coordination,audio,flat,job,350.00,0.00,frequency coordination|rf
+INTERCOM,Wireless intercom (4 beltpacks),audio,per_day,set,450.00,60.00,intercom|clear com|walkie crew
+PKG-LX-DIN,"Dinner lighting package (12 wash, 4 moving, desk)",lighting,per_day,package,3200.00,520.00,dinner lighting|lighting package|lampu dinner|basic lighting|lighting simple
+LX-BEAM,Moving head beam,lighting,per_day,pcs,260.00,35.00,beam|sharpy|beam light|moving beam
+LX-SPOT,Moving head spot,lighting,per_day,pcs,320.00,45.00,moving head|moving light|spot moving|lampu bergerak|moving lights
+LX-WASH,Moving head wash,lighting,per_day,pcs,280.00,38.00,moving wash|wash moving
+LX-PAR,LED par / uplight,lighting,per_day,pcs,55.00,6.00,par light|uplight|par can|lampu warna|uplighting
+LX-FS,Follow-spot,lighting,per_day,pcs,480.00,60.00,follow spot|followspot|spotlight ikut|spot ikut orang
+LX-BLIND,Audience blinder,lighting,per_day,pcs,90.00,10.00,blinder|molefay|lampu silau
+LX-PROFILE,Profile / leko key light,lighting,per_day,pcs,110.00,12.00,profile light|leko|key light|front light|lampu depan
+LX-HAZE,Hazer with fan,lighting,per_day,pcs,220.00,40.00,hazer|haze|asap nipis
+CON-MA3,grandMA3 lighting console,lighting,per_day,pcs,1400.00,160.00,lighting console|lighting desk|grandma|ma3
+LED-P29,LED wall P2.9 indoor,video,per_day,sqm,230.00,70.00,fine pitch|p2.9|sharp led|led corporate
+LED-P39,LED wall P3.9,video,per_day,sqm,170.00,50.00,led wall|led screen|led backdrop|skrin led|screen besar|big led|backdrop led
+LED-OUT,LED wall P4.8 outdoor,video,per_day,sqm,190.00,60.00,outdoor led|p4.8|led luar|padang screen
+VID-PROC,LED processor and video switcher,video,per_day,set,900.00,120.00,video switcher|processor|switcher
+VID-PROJ,10K lumen projector with 200 inch screen,video,per_day,set,1100.00,160.00,projector|screen projector|lcd projector|projektor
+VID-CAM,Live feed camera with operator kit,video,per_day,set,950.00,150.00,camera|live feed|kamera|IMAG
+VID-TV,55 inch confidence / display TV,video,per_day,pcs,180.00,25.00,tv|confidence monitor|plasma|skrin kecil
+VID-PLAY,Playback laptop and clicker kit,video,per_day,set,250.00,30.00,playback|laptop|clicker|slides
+STG-DECK,Stage deck 4ft x 8ft,staging,per_day,pcs,65.00,8.00,stage deck|platform|pentas|stage panel
+STG-TRUSS,Aluminium truss (per metre),staging,per_day,m,35.00,4.00,truss|trussing|goalpost|rangka
+STG-ROOF,Roofed outdoor stage structure,staging,flat,job,6500.00,2600.00,roof stage|canopy stage|stage berbumbung|outdoor roof
+STG-MOTOR,Chain motor 1T with rigging,staging,per_day,pcs,220.00,30.00,chain motor|hoist|motor
+STG-ROSTRUM,Acrylic rostrum,staging,per_day,pcs,180.00,15.00,rostrum|podium|lectern
+STG-BACKDROP,Black drape backdrop (per metre),staging,per_day,m,28.00,5.00,backdrop kain|drape|black cloth|pipe and drape
+PWR-GEN,100 kVA silent generator with diesel,staging,per_day,unit,2400.00,1500.00,genset|generator|power supply|jana kuasa
+PWR-DB,Power distribution and cabling,staging,flat,job,450.00,80.00,power distro|db box|wiring
+SFX-CO2,CO2 jet,sfx,per_day,pcs,320.00,90.00,co2|co2 jet|smoke jet
+SFX-SPARK,Cold spark machine,sfx,per_day,pcs,280.00,70.00,cold spark|sparkular|firework indoor|bunga api
+SFX-CONF,Confetti blaster (one shot),sfx,per_unit,shot,380.00,150.00,confetti|kertas warna|confetti cannon
+SFX-FOG,Low fog / dry ice effect,sfx,per_unit,effect,750.00,300.00,dry ice|low fog|awan lantai
+SFX-REVEAL,Kabuki drop for product reveal,sfx,flat,job,1400.00,350.00,kabuki|curtain drop|reveal|unveiling
+CRW-PM,Project manager / show caller,crew,per_day,person,850.00,420.00,project manager|show caller|pm
+CRW-FOH,FOH sound engineer,crew,per_day,person,750.00,380.00,sound engineer|sound man|audio engineer|orang sound
+CRW-SYS,System / monitor technician,crew,per_day,person,550.00,280.00,system tech|monitor engineer|audio tech
+CRW-LXOP,Lighting designer / operator,crew,per_day,person,700.00,340.00,lighting operator|lighting man|orang lampu|ld
+CRW-LED,LED / video technician,crew,per_day,person,550.00,270.00,led technician|video tech|vj|orang led
+CRW-RIG,Certified rigger,crew,per_day,person,500.00,260.00,rigger|rigging crew
+CRW-HAND,Stagehand / loader,crew,per_day,person,220.00,120.00,stagehand|loader|crew biasa|helper|budak angkat
+CRW-FS,Follow-spot operator,crew,per_day,person,250.00,130.00,followspot operator
+CRW-OT,Crew overtime (per crew hour),crew,per_hour,hour,40.00,30.00,overtime|ot|lebih masa
+MEAL,Crew meals (per person per day),welfare,per_day,person,50.00,47.00,crew meal|makan crew|meals
+PERDIEM,Outstation per diem (per person per day),welfare,per_day,person,80.00,70.00,per diem|elaun outstation
+HOTEL,Crew accommodation (per room per night),welfare,per_day,room,190.00,160.00,hotel|bilik|penginapan
+TRN-VAN,Van delivery and collection (Klang Valley),transport,flat,job,350.00,180.00,van|delivery van
+TRN-3T,"3-ton lorry (Klang Valley, return)",transport,flat,job,750.00,420.00,3 ton|lorry|lori|3-ton|lori tiga tan
+TRN-5T,"5-ton lorry (Klang Valley, return)",transport,flat,job,1200.00,650.00,5 ton|5-ton|big lorry|lori besar
+TRN-KM,Outstation petrol and toll (per km),transport,per_unit,km,3.20,2.40,outstation|petrol|toll|mileage
+TRN-STANDBY,Lorry standby (per day),transport,per_day,vehicle,450.00,250.00,lorry standby|lori standby

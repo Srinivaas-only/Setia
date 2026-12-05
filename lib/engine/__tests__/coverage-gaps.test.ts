@@ -1134,7 +1134,7 @@ describe('ambiguities — prematch and option edge branches', () => {
     ];
     // spec chose the top-1 (LX-WASH); a close second (LX-MH) exists → conflicted
     const amb = findAmbiguities(
-      spec([line('l1', 'LX-WASH', { quantity: 12, confidence: 0.9 })]),
+      spec([line('l1', 'LX-WASH', { quantity: 12, confidence: 0.9, free_text: 'lampu' })]),
       cat,
       avConfig,
       prematches,

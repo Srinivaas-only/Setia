@@ -1,0 +1,175 @@
+event_ref,date,type,amount_rm
+SYN-021,2026-10-03,crew meals,350.00
+SYN-021,2026-10-03,per diem,140.00
+SYN-021,2026-10-03,petrol and toll,170.19
+SYN-021,2026-10-04,crew meals,343.00
+SYN-021,2026-10-04,per diem,140.00
+SYN-021,2026-10-04,petrol and toll,189.99
+SYN-025,2026-10-04,crew meals,184.00
+SYN-025,2026-10-04,per diem,80.00
+SYN-025,2026-10-04,petrol and toll,112.43
+SYN-020,2026-10-09,crew meals,282.00
+SYN-020,2026-10-09,per diem,120.00
+SYN-020,2026-10-09,petrol and toll,207.38
+SYN-020,2026-10-10,crew meals,288.00
+SYN-020,2026-10-10,per diem,120.00
+SYN-020,2026-10-10,petrol and toll,99.80
+SYN-020,2026-10-11,crew meals,300.00
+SYN-020,2026-10-11,per diem,120.00
+SYN-020,2026-10-11,petrol and toll,143.40
+SYN-018,2026-10-14,crew meals,300.00
+SYN-018,2026-10-14,per diem,120.00
+SYN-018,2026-10-14,petrol and toll,212.15
+SYN-019,2026-10-14,crew meals,490.00
+SYN-019,2026-10-14,per diem,200.00
+SYN-019,2026-10-14,petrol and toll,205.85
+SYN-019,2026-10-15,crew meals,490.00
+SYN-019,2026-10-15,per diem,200.00
+SYN-019,2026-10-15,petrol and toll,135.25
+SYN-019,2026-10-16,crew meals,480.00
+SYN-019,2026-10-16,per diem,200.00
+SYN-019,2026-10-16,petrol and toll,242.36
+SYN-014,2026-10-15,crew meals,270.00
+SYN-014,2026-10-15,per diem,120.00
+SYN-014,2026-10-15,petrol and toll,130.22
+SYN-014,2026-10-16,crew meals,300.00
+SYN-014,2026-10-16,per diem,120.00
+SYN-014,2026-10-16,petrol and toll,242.10
+SYN-017,2026-10-17,crew meals,270.00
+SYN-017,2026-10-17,per diem,120.00
+SYN-017,2026-10-17,petrol and toll,186.14
+SYN-017,2026-10-18,crew meals,294.00
+SYN-017,2026-10-18,per diem,120.00
+SYN-017,2026-10-18,petrol and toll,133.10
+SYN-017,2026-10-19,crew meals,282.00
+SYN-017,2026-10-19,per diem,120.00
+SYN-017,2026-10-19,petrol and toll,118.36
+SYN-016,2026-10-19,crew meals,200.00
+SYN-016,2026-10-19,per diem,80.00
+SYN-016,2026-10-19,petrol and toll,166.67
+SYN-015,2026-10-20,crew meals,343.00
+SYN-015,2026-10-20,per diem,140.00
+SYN-015,2026-10-20,petrol and toll,240.12
+SYN-015,2026-10-21,crew meals,350.00
+SYN-015,2026-10-21,per diem,140.00
+SYN-015,2026-10-21,petrol and toll,117.19
+SYN-022,2026-10-24,crew meals,392.00
+SYN-022,2026-10-24,per diem,160.00
+SYN-022,2026-10-24,petrol and toll,242.03
+SYN-022,2026-10-25,crew meals,360.00
+SYN-022,2026-10-25,per diem,160.00
+SYN-022,2026-10-25,petrol and toll,150.00
+SYN-022,2026-10-26,crew meals,400.00
+SYN-022,2026-10-26,per diem,160.00
+SYN-022,2026-10-26,petrol and toll,140.74
+SYN-023,2026-10-24,crew meals,282.00
+SYN-023,2026-10-24,per diem,120.00
+SYN-023,2026-10-24,petrol and toll,209.83
+SYN-013,2026-10-27,crew meals,240.00
+SYN-013,2026-10-27,per diem,100.00
+SYN-013,2026-10-27,petrol and toll,236.53
+SYN-013,2026-10-28,crew meals,225.00
+SYN-013,2026-10-28,per diem,100.00
+SYN-013,2026-10-28,petrol and toll,148.59
+SYN-013,2026-10-29,crew meals,230.00
+SYN-013,2026-10-29,per diem,100.00
+SYN-013,2026-10-29,petrol and toll,131.75
+SYN-028,2026-11-03,crew meals,250.00
+SYN-028,2026-11-03,per diem,100.00
+SYN-028,2026-11-03,petrol and toll,129.77
+SYN-028,2026-11-04,crew meals,230.00
+SYN-028,2026-11-04,per diem,100.00
+SYN-028,2026-11-04,petrol and toll,208.30
+SYN-028,2026-11-05,crew meals,245.00
+SYN-028,2026-11-05,per diem,100.00
+SYN-028,2026-11-05,petrol and toll,226.95
+SYN-033,2026-11-05,crew meals,245.00
+SYN-033,2026-11-05,per diem,100.00
+SYN-033,2026-11-05,petrol and toll,140.92
+SYN-033,2026-11-06,crew meals,245.00
+SYN-033,2026-11-06,per diem,100.00
+SYN-033,2026-11-06,petrol and toll,234.45
+SYN-032,2026-11-07,crew meals,276.00
+SYN-032,2026-11-07,per diem,120.00
+SYN-032,2026-11-07,petrol and toll,222.00
+SYN-032,2026-11-08,crew meals,282.00
+SYN-032,2026-11-08,per diem,120.00
+SYN-032,2026-11-08,petrol and toll,97.58
+SYN-032,2026-11-09,crew meals,300.00
+SYN-032,2026-11-09,per diem,120.00
+SYN-032,2026-11-09,petrol and toll,152.31
+SYN-035,2026-11-09,crew meals,376.00
+SYN-035,2026-11-09,per diem,160.00
+SYN-035,2026-11-09,petrol and toll,200.31
+SYN-026,2026-11-11,crew meals,180.00
+SYN-026,2026-11-11,per diem,80.00
+SYN-026,2026-11-11,petrol and toll,222.54
+SYN-026,2026-11-12,crew meals,184.00
+SYN-026,2026-11-12,per diem,80.00
+SYN-026,2026-11-12,petrol and toll,108.91
+SYN-030,2026-11-12,crew meals,441.00
+SYN-030,2026-11-12,per diem,180.00
+SYN-030,2026-11-12,petrol and toll,262.41
+SYN-030,2026-11-13,crew meals,405.00
+SYN-030,2026-11-13,per diem,180.00
+SYN-030,2026-11-13,petrol and toll,250.44
+SYN-030,2026-11-14,crew meals,423.00
+SYN-030,2026-11-14,per diem,180.00
+SYN-030,2026-11-14,petrol and toll,257.66
+SYN-029,2026-11-13,crew meals,282.00
+SYN-029,2026-11-13,per diem,120.00
+SYN-029,2026-11-13,petrol and toll,221.90
+SYN-029,2026-11-14,crew meals,282.00
+SYN-029,2026-11-14,per diem,120.00
+SYN-029,2026-11-14,petrol and toll,260.26
+SYN-031,2026-11-16,crew meals,196.00
+SYN-031,2026-11-16,per diem,80.00
+SYN-031,2026-11-16,petrol and toll,103.96
+SYN-034,2026-11-19,crew meals,343.00
+SYN-034,2026-11-19,per diem,140.00
+SYN-034,2026-11-19,petrol and toll,161.53
+SYN-034,2026-11-20,crew meals,350.00
+SYN-034,2026-11-20,per diem,140.00
+SYN-034,2026-11-20,petrol and toll,149.39
+SYN-037,2026-11-21,crew meals,423.00
+SYN-037,2026-11-21,per diem,180.00
+SYN-037,2026-11-21,petrol and toll,227.85
+SYN-037,2026-11-22,crew meals,450.00
+SYN-037,2026-11-22,per diem,180.00
+SYN-037,2026-11-22,petrol and toll,623.23
+SYN-009,2026-11-27,crew meals,376.00
+SYN-009,2026-11-27,per diem,160.00
+SYN-009,2026-11-27,petrol and toll,135.58
+SYN-009,2026-11-28,crew meals,368.00
+SYN-009,2026-11-28,per diem,160.00
+SYN-009,2026-11-28,petrol and toll,216.34
+SYN-027,2026-11-27,crew meals,405.00
+SYN-027,2026-11-27,per diem,180.00
+SYN-027,2026-11-27,petrol and toll,269.50
+SYN-027,2026-11-28,crew meals,432.00
+SYN-027,2026-11-28,per diem,180.00
+SYN-027,2026-11-28,petrol and toll,91.72
+SYN-027,2026-11-29,crew meals,423.00
+SYN-027,2026-11-29,per diem,180.00
+SYN-027,2026-11-29,petrol and toll,146.13
+SYN-036,2026-11-28,crew meals,384.00
+SYN-036,2026-11-28,per diem,160.00
+SYN-036,2026-11-28,petrol and toll,105.91
+SYN-001,2026-12-04,crew meals,196.00
+SYN-001,2026-12-04,per diem,80.00
+SYN-001,2026-12-04,petrol and toll,234.86
+SYN-001,2026-12-05,crew meals,192.00
+SYN-001,2026-12-05,per diem,80.00
+SYN-001,2026-12-05,petrol and toll,215.67
+SYN-002,2026-12-05,crew meals,432.00
+SYN-002,2026-12-05,per diem,180.00
+SYN-002,2026-12-05,petrol and toll,116.88
+SYN-003,2026-12-05,crew meals,400.00
+SYN-003,2026-12-05,per diem,160.00
+SYN-003,2026-12-05,petrol and toll,121.28
+SYN-003,2026-12-06,crew meals,376.00
+SYN-003,2026-12-06,per diem,160.00
+SYN-003,2026-12-06,petrol and toll,148.86
+SYN-003,2026-12-07,crew meals,392.00
+SYN-003,2026-12-07,per diem,160.00
+SYN-003,2026-12-07,petrol and toll,147.73

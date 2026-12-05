@@ -13,6 +13,7 @@ import { serverEnv } from '@/lib/env';
 import { getAdminClient } from '@/lib/db/admin';
 import { approveVersion } from '@/lib/pipeline/approve';
 import { serviceDeps } from '@/lib/pipeline/deps';
+import { availabilityReport, moneyReport, outReport, parseDay, paymentPlan, planLines, recordPayment, supplierReport, todayIn, workspaceConfig } from '@/lib/pipeline/reports';
 import { answerQuestion, applyChange, startFromTranscript, startNote, type Actor, type Outcome } from '@/lib/pipeline/service';
 import { redact } from '@/lib/privacy/redact';
 import { handleCallback, type CallbackDeps } from './callbacks';
@@ -46,6 +47,28 @@ function handlerDeps(api: Api): HandlerDeps {
     runAfter: (fn) => runLater(api, null, fn),
     botUsername: botUsername(),
     process: (task) => processNote(api, task),
+    command: async ({ name, args, workspaceId, userId, replyJobId }) => {
+      const db = getAdminClient();
+      const today = todayIn();
+      if (name === 'gear' || name === 'barang') {
+        // "/gear 19 dec kara" → date first, optional item filter after it
+        const words = args.split(/\s+/).filter(Boolean);
+        for (let n = Math.min(3, words.length); n >= 0; n--) {
+          const day = n === 0 ? today : parseDay(words.slice(0, n).join(' '), today);
+          if (day) return availabilityReport(db, workspaceId, day, words.slice(n).join(' '));
+        }
+        return 'Try: /gear 19 dec';
+      }
+      if (name === 'out' || name === 'keluar') return outReport(db, workspaceId, today);
+      if (name === 'money' || name === 'duit') return moneyReport(db, workspaceId, today);
+      if (name === 'supplier') return supplierReport(db, workspaceId, args);
+      if (name === 'paid' || name === 'bayar') {
+        if (!replyJobId) return 'Reply to a job message with /paid (or /paid 5000).';
+        const actor = await actorFor(workspaceId, userId);
+        return recordPayment(db, { workspaceId, jobId: replyJobId, userId, amountText: args, today, source: actor.isTeam ? 'team_test' : 'real_user' });
+      }
+      return null;
+    },
     listJobs: async (workspaceId) => {
       const { data } = await getAdminClient()
         .from('jobs')
@@ -81,7 +104,10 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
   const appUrl = serverEnv().NEXT_PUBLIC_APP_URL;
   switch (outcome.kind) {
     case 'draft': {
-      const opts = { version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied };
+      const config = await workspaceConfig(getAdminClient(), workspaceId);
+      const t = outcome.result.totals;
+      const plan = planLines(paymentPlan(t.total_sen, t.deposit_required_sen, config.payment_schedule));
+      const opts = { version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan };
       const card = outcome.diff
         ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? outcome.diff.summary, opts)
         : formatDraftMessage(outcome.spec, outcome.result, outcome.spec.client_label ?? 'Client', opts);
@@ -208,7 +234,7 @@ function callbackDeps(api: Api, chatId: number): CallbackDeps {
       await sendJobMessage(api, chatId, link.workspaceId, result.jobId, result.replyDraft || `Approved v${result.version}.`);
       if (result.pdfBytes) {
         const doc = await api.sendDocument(chatId, new InputFile(result.pdfBytes, `Quote-v${result.version}.pdf`), {
-          caption: `v${result.version} approved. Reply to this message with any change.`,
+          caption: `v${result.version} approved. Reply to this message with any change${result.dateOnHold ? ', or /paid when the deposit arrives (date is on hold until then)' : ''}.`,
         });
         await recordOutbound(handlerDeps(api), chatId, doc.message_id, link.workspaceId, result.jobId);
       } else {

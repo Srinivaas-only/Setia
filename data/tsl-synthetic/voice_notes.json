@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "title": "The tight Saturday (hero demo)",
+    "say": "Eh bro, client from an insurance company wants dinner at MITEC on 19 December 2026, around 1500 pax. Dia nak sound besar line array, 6 moving head spot, 4 wireless mic tangan, and one LED backdrop 6m by 3.5m. Berapa?",
+    "change": "Bro client add 2 more wireless mic tangan, and add one setup day on 18 December."
+  },
+  {
+    "id": 2,
+    "title": "Manglish promoter, product launch",
+    "say": "Boss, product launch at WTC KL on 20 January 2027, 250 pax. Need simple sound for the talk, 2 headset mic, LED wall P2.9 main 6m by 3m, 4 CO2 jet and one kabuki drop for the reveal. One setup day before.",
+    "change": "Client cancel the CO2 jets, replace with 4 cold spark machines."
+  },
+  {
+    "id": 3,
+    "title": "Wedding in BM",
+    "say": "Salam, ada majlis kahwin di One World Hotel pada 18 Februari 2027, tetamu 600 orang. Nak sound kahwin, 12 lampu warna uplight, 4 cold spark masa pengantin masuk dan dry ice satu."
+  },
+  {
+    "id": 4,
+    "title": "Vague LED request (it should ask)",
+    "say": "Annual dinner at Sunway Pyramid Convention on 20 January 2027, 500 pax. Client wants a big LED screen behind the stage and dinner sound."
+  },
+  {
+    "id": 5,
+    "title": "Outstation roadshow",
+    "say": "Roadshow dinner at SPICE Arena Penang on 18 February 2027, 400 pax. Wedding sound package, side LED screen 3m by 2m, per diem for 6 crew, 3 hotel rooms, petrol and toll 700 km."
+  },
+  {
+    "id": 6,
+    "title": "Something not stocked (it should not invent)",
+    "say": "Corporate night at PICC on 20 January 2027, 300 pax, conference sound, 2 lapel mic, and they want a laser show."
+  },
+  {
+    "id": 7,
+    "title": "No date given (it should ask)",
+    "say": "Bro, one conference in Putrajaya Marriott, 200 pax, need conference sound, podium mic and one projector. Quote please."
+  },
+  {
+    "id": 8,
+    "title": "Outdoor carnival",
+    "say": "Majlis bandaraya nak buat karnival kat Dataran Shah Alam 18 Februari 2027, dalam 2000 orang. Outdoor line array, roof stage, 24 stage deck, outdoor LED 6m by 4m dengan genset."
+  }
+]

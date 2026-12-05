@@ -19,7 +19,8 @@ import type { QuoteResult } from '@/lib/engine/types';
 import { JobSpec as JobSpecSchema, type JobSpec } from '@/lib/domain/jobspec';
 import { publicEnv } from '@/lib/env';
 import { renderQuotePdf } from '@/lib/pdf/render';
-import { loadContext, priceSpec, type Actor, type Channel } from './service';
+import { paymentPlan, planLines, type PaymentStage } from './reports';
+import { loadContext, paymentsFor, priceSpec, type Actor, type Channel } from './service';
 
 export type ApproveResult =
   | {
@@ -32,6 +33,8 @@ export type ApproveResult =
       replyDraft: string;
       pdfBytes: Uint8Array | null;
       publicUrl: string | null;
+      /** booking is only a hold until the deposit is recorded */
+      dateOnHold?: boolean;
     }
   | { ok: false; status: number; code: string; message: string; message_ms: string; unpriced?: string[] };
 
@@ -173,7 +176,9 @@ export async function approveVersion(
     deps.llm,
   );
   const t = version.snapshot.totals;
-  const replyDraft = fillReplyPlaceholders(reply.draft, {
+  const config = (ws.config ?? {}) as { payment_schedule?: PaymentStage[]; lock_date_on?: string };
+  const plan = planLines(paymentPlan(t.total_sen, t.deposit_required_sen, config.payment_schedule));
+  const filled = fillReplyPlaceholders(reply.draft, {
     total_sen: t.total_sen,
     deposit_sen: t.deposit_required_sen,
     balance_sen: t.balance_due_sen,
@@ -182,6 +187,7 @@ export async function approveVersion(
     quote_link: publicUrl,
     items_plain: items,
   });
+  const replyDraft = plan.length ? `${filled}\n\nPayment plan:\n${plan.join('\n')}` : filled;
 
   // PDF failure never blocks approval; it re-renders on demand
   let pdfBytes: Uint8Array | null = null;
@@ -226,7 +232,12 @@ export async function approveVersion(
     .eq('id', version.job_id);
   if (upErr) throw new Error(`job update failed: ${upErr.message}`);
 
-  await reserveCapacity(db, input, version, spec, source);
+  let dateOnHold = false;
+  if (config.lock_date_on === 'deposit') {
+    const paid = (await paymentsFor(db, version.job_id)).reduce((n, p) => n + p, 0);
+    dateOnHold = paid < t.deposit_required_sen;
+  }
+  await reserveCapacity(db, input, version, spec, source, dateOnHold ? 'tentative' : 'confirmed');
 
   const base = { workspaceId: input.workspaceId, source, actorId: input.actor.userId, jobId: version.job_id, versionId: version.id, payload: { version: version.version } };
   await logEvent(db, { ...base, type: 'approval.granted' });
@@ -243,6 +254,7 @@ export async function approveVersion(
     replyDraft,
     pdfBytes,
     publicUrl,
+    dateOnHold,
   };
 }
 
@@ -253,6 +265,7 @@ async function reserveCapacity(
   version: VersionRow,
   spec: JobSpec,
   source: string,
+  status: 'tentative' | 'confirmed',
 ): Promise<void> {
   const dates = [...spec.show_dates, ...spec.rehearsal_dates].sort();
   if (dates.length === 0) return;
@@ -260,7 +273,7 @@ async function reserveCapacity(
     version.snapshot.capacity ??
     priceSpec(spec, (await loadContext(db, input.workspaceId, input.actor, { excludeJobId: version.job_id })).ctx, []).capacity;
 
-  const fields = { label: spec.title || 'Job', start_date: dates[0]!, end_date: dates[dates.length - 1]!, status: 'confirmed', source };
+  const fields = { label: spec.title || 'Job', start_date: dates[0]!, end_date: dates[dates.length - 1]!, status, source };
   const { data: current, error } = await db.from('bookings').select('id').eq('job_id', version.job_id).neq('status', 'released').maybeSingle();
   if (error) throw new Error(`booking load failed: ${error.message}`);
   let bookingId = (current as { id: string } | null)?.id;

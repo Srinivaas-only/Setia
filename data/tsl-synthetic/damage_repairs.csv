@@ -1,0 +1,7 @@
+date,equipment,what_happened,fault,handled_by,charged_to,cost_rm
+2026-10-09,ULXD-HH,"Dropped handheld, bent grille",negligence,in-house technician,client,85.00
+2026-10-21,MH-SPOT,Pan motor failure,unavoidable,manufacturer,nobody,640.00
+2026-11-04,LED-P39,Two dead modules after transit,unavoidable,in-house technician,nobody,310.00
+2026-11-17,X15,Drink spilled into monitor,negligence,third-party repairer,client,420.00
+2026-11-29,TRUSS,Scratched section during dismantle,negligence,in-house technician,crew vendor,90.00
+2026-12-02,SPARK,Heater fault,unavoidable,in-house technician,nobody,120.00

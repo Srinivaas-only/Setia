@@ -270,3 +270,15 @@ describe('recordOutbound (reply routing)', () => {
     expect(get(inserts, "telegram_outbound")[0]).toMatchObject({ chat_id: 100, message_id: 42, workspace_id: 'ws-1', job_id: 'job-9' });
   });
 });
+
+describe('owner commands', () => {
+  it('routes /gear with its argument to the command handler, without creating a note', async () => {
+    const { deps, sent, inserts } = makeDeps();
+    const command = vi.fn(async () => 'Gear on Sat 19 Dec');
+    const out = await handleUpdate({ ...deps, command }, { update_id: 90, message: { message_id: 90, chat, from: { id: 7 }, text: '/gear 19 dec' } });
+    expect(out).toBe('command_gear');
+    expect(command).toHaveBeenCalledWith(expect.objectContaining({ name: 'gear', args: '19 dec', workspaceId: 'ws-1' }));
+    expect(sent[0]!.text).toBe('Gear on Sat 19 Dec');
+    expect(inserts.inbound_messages ?? []).toHaveLength(0);
+  });
+});

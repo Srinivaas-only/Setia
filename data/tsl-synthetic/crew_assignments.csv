@@ -1,0 +1,153 @@
+event_ref,staff,role_area,seniority
+SYN-021,Amir,stage,mid
+SYN-021,Aiman,audio,senior
+SYN-021,Manager C,lighting,manager
+SYN-021,Hafiz,video,senior
+SYN-021,Manager A,operations,manager
+SYN-025,Amir,stage,mid
+SYN-025,Kavin,audio,senior
+SYN-025,Priya,lighting,mid
+SYN-020,Mei Ling,stage,junior
+SYN-020,Manager B,audio,manager
+SYN-020,Hafiz,video,senior
+SYN-020,Manager A,operations,manager
+SYN-018,Amir,stage,mid
+SYN-018,Kavin,audio,senior
+SYN-018,Manager C,lighting,manager
+SYN-018,Jun Hao,video,junior
+SYN-019,Amir,stage,mid
+SYN-019,Kavin,audio,senior
+SYN-019,Manager C,lighting,manager
+SYN-019,Hafiz,video,senior
+SYN-019,Manager A,operations,manager
+SYN-014,Mei Ling,stage,junior
+SYN-014,Aiman,audio,senior
+SYN-014,Jun Hao,video,junior
+SYN-017,Amir,stage,mid
+SYN-017,Kavin,audio,senior
+SYN-017,Hafiz,video,senior
+SYN-016,Amir,stage,mid
+SYN-016,Aiman,audio,senior
+SYN-016,Manager C,lighting,manager
+SYN-016,Jun Hao,video,junior
+SYN-015,Mei Ling,stage,junior
+SYN-015,Manager B,audio,manager
+SYN-015,Faizal,lighting,senior
+SYN-015,Hafiz,video,senior
+SYN-015,Manager A,operations,manager
+SYN-022,Mei Ling,stage,junior
+SYN-022,Wei Jie,audio,mid
+SYN-022,Hafiz,video,senior
+SYN-023,Danish,stage,junior
+SYN-023,Aiman,audio,senior
+SYN-023,Manager C,lighting,manager
+SYN-023,Hafiz,video,senior
+SYN-013,Mei Ling,stage,junior
+SYN-013,Aiman,audio,senior
+SYN-013,Hafiz,video,senior
+SYN-013,Manager A,operations,manager
+SYN-028,Danish,stage,junior
+SYN-028,Aiman,audio,senior
+SYN-028,Manager C,lighting,manager
+SYN-028,Hafiz,video,senior
+SYN-028,Manager A,operations,manager
+SYN-033,Amir,stage,mid
+SYN-033,Manager B,audio,manager
+SYN-033,Hafiz,video,senior
+SYN-032,Amir,stage,mid
+SYN-032,Manager B,audio,manager
+SYN-032,Hafiz,video,senior
+SYN-032,Manager A,operations,manager
+SYN-035,Mei Ling,stage,junior
+SYN-035,Manager B,audio,manager
+SYN-035,Manager C,lighting,manager
+SYN-026,Mei Ling,stage,junior
+SYN-026,Aiman,audio,senior
+SYN-026,Manager C,lighting,manager
+SYN-026,Hafiz,video,senior
+SYN-026,Manager A,operations,manager
+SYN-030,Amir,stage,mid
+SYN-030,Manager B,audio,manager
+SYN-030,Hafiz,video,senior
+SYN-029,Danish,stage,junior
+SYN-029,Aiman,audio,senior
+SYN-029,Hafiz,video,senior
+SYN-031,Mei Ling,stage,junior
+SYN-031,Kavin,audio,senior
+SYN-031,Faizal,lighting,senior
+SYN-031,Jun Hao,video,junior
+SYN-034,Mei Ling,stage,junior
+SYN-034,Aiman,audio,senior
+SYN-034,Hafiz,video,senior
+SYN-037,Mei Ling,stage,junior
+SYN-037,Wei Jie,audio,mid
+SYN-037,Jun Hao,video,junior
+SYN-009,Amir,stage,mid
+SYN-009,Aiman,audio,senior
+SYN-009,Faizal,lighting,senior
+SYN-009,Hafiz,video,senior
+SYN-009,Manager A,operations,manager
+SYN-027,Amir,stage,mid
+SYN-027,Wei Jie,audio,mid
+SYN-027,Jun Hao,video,junior
+SYN-036,Amir,stage,mid
+SYN-036,Aiman,audio,senior
+SYN-036,Priya,lighting,mid
+SYN-036,Hafiz,video,senior
+SYN-001,Mei Ling,stage,junior
+SYN-001,Kavin,audio,senior
+SYN-001,Faizal,lighting,senior
+SYN-001,Hafiz,video,senior
+SYN-001,Manager A,operations,manager
+SYN-002,Mei Ling,stage,junior
+SYN-002,Manager B,audio,manager
+SYN-002,Faizal,lighting,senior
+SYN-003,Danish,stage,junior
+SYN-003,Wei Jie,audio,mid
+SYN-003,Hafiz,video,senior
+SYN-041,Mei Ling,stage,junior
+SYN-041,Manager B,audio,manager
+SYN-041,Manager C,lighting,manager
+SYN-041,Hafiz,video,senior
+SYN-041,Manager A,operations,manager
+SYN-004,Danish,stage,junior
+SYN-004,Aiman,audio,senior
+SYN-004,Manager C,lighting,manager
+SYN-004,Hafiz,video,senior
+SYN-004,Manager A,operations,manager
+SYN-005,Amir,stage,mid
+SYN-005,Wei Jie,audio,mid
+SYN-005,Priya,lighting,mid
+SYN-043,Danish,stage,junior
+SYN-043,Aiman,audio,senior
+SYN-043,Hafiz,video,senior
+SYN-006,Danish,stage,junior
+SYN-006,Manager B,audio,manager
+SYN-006,Hafiz,video,senior
+SYN-006,Manager A,operations,manager
+SYN-047,Mei Ling,stage,junior
+SYN-047,Aiman,audio,senior
+SYN-047,Jun Hao,video,junior
+SYN-049,Amir,stage,mid
+SYN-049,Wei Jie,audio,mid
+SYN-049,Priya,lighting,mid
+SYN-044,Danish,stage,junior
+SYN-044,Manager B,audio,manager
+SYN-044,Hafiz,video,senior
+SYN-054,Danish,stage,junior
+SYN-054,Kavin,audio,senior
+SYN-054,Manager C,lighting,manager
+SYN-054,Hafiz,video,senior
+SYN-054,Manager A,operations,manager
+SYN-051,Amir,stage,mid
+SYN-051,Manager B,audio,manager
+SYN-051,Manager C,lighting,manager
+SYN-051,Hafiz,video,senior
+SYN-050,Amir,stage,mid
+SYN-050,Manager B,audio,manager
+SYN-050,Manager C,lighting,manager
+SYN-050,Hafiz,video,senior
+SYN-050,Manager A,operations,manager
+SYN-052,Danish,stage,junior
+SYN-052,Aiman,audio,senior
+SYN-052,Manager C,lighting,manager
