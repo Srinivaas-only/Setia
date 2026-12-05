@@ -306,6 +306,24 @@ export const VENUES: { label: string; city: string; outstation: boolean }[] = [
   { label: 'MIECC', city: 'Seri Kembangan', outstation: false },
 ];
 
+/** How speech recognition tends to hear these names. */
+const VENUE_ALIASES: Record<string, string[]> = {
+  MITEC: ['mytech', 'mitech', 'my tech', 'mi tech', 'm i tech', 'mytec', 'matrade'],
+  'KLCC Convention Centre': ['klcc', 'kl convention', 'convention centre kl'],
+  'Sunway Pyramid Convention': ['sunway pyramid', 'sunway convention', 'sunway'],
+  'One World Hotel': ['one world', '1 world', 'one utama world'],
+  'Setia City Convention Centre': ['setia city', 'scc'],
+  'Putrajaya Marriott': ['marriott putrajaya', 'putrajaya marriot', 'marriot'],
+  PICC: ['pic', 'p i c c', 'putrajaya convention', 'putrajaya international'],
+  'WTC KL': ['world trade centre', 'world trade center', 'wtc', 'pwtc'],
+  'Axiata Arena concourse': ['axiata', 'axiata arena', 'bukit jalil'],
+  'Dataran Shah Alam': ['dataran', 'padang shah alam'],
+  'SPICE Arena': ['spice', 'spice penang', 'spice arena penang'],
+  'Persada Johor': ['persada', 'persada jb'],
+  'Ipoh Convention Centre': ['ipoh convention', 'icc ipoh'],
+  MIECC: ['mines', 'mines exhibition', 'miecc serdang'],
+};
+
 export const CONFIG = {
   vertical_label: 'event production: sound, lighting, LED, structures and staging',
   labels: { job: 'Show', job_ms: 'Show', show_day: 'Show day', show_day_ms: 'Hari show', pax: 'pax', pax_ms: 'pax' },
@@ -327,6 +345,7 @@ export const CONFIG = {
     'skrin / LED backdrop = LED-P39 unless outdoor or P2.9 is said', 'pentas = stage deck; rangka = truss',
     'setup day / raptai / rehearsal = rehearsal days', 'lusa = day after tomorrow; minggu depan = next week; hujung bulan = end of month',
     'Penang, Johor, Ipoh venues = outstation flag true', 'car launch reveal = kabuki drop',
+    'Mytech / Mitech / my tech = MITEC (the KL exhibition centre)', 'diskaun / potong harga = discount',
   ],
   thresholds: { min_line_confidence: 0.6, min_field_confidence: 0.7, alias_prematch_min: 0.5, max_questions_per_run: 3 },
   rehearsal_placement: 'before_show',
@@ -349,6 +368,7 @@ export const CONFIG = {
     { label: 'After event (5-7 days)', bps: 2000 },
   ],
   lock_date_on: 'deposit',
+  venues: VENUES.map((v) => ({ ...v, aliases: VENUE_ALIASES[v.label] ?? [] })),
   suppliers: SUPPLIERS.map(([name, category]) => ({ name, category, ...(SUPPLIER_NOTES[name] ?? {}) })),
 };
 

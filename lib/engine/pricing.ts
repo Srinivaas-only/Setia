@@ -226,6 +226,9 @@ export function priceQuote(input: {
   });
   warnings.push(...ruleWarnings);
 
+  // ---- Step 10b: owner's job discount ----
+  applyJobDiscount(lines, spec.discount ?? null, warnings);
+
   // ---- Step 11: subtotal ----
   const subtotal_sen = lines.reduce((a, l) => a + l.amount_sen, 0);
   const discount_total_sen = lines.reduce((a, l) => a + l.discount_sen, 0);
@@ -326,4 +329,38 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-import { roundHalfUp as roundHalfUpFn } from './money';
+import { roundHalfUp as roundHalfUpFn, applyBps, formatRM, formatBps } from './money';
+
+/**
+ * Job discount (owner's goodwill): split across priced lines in proportion to
+ * their amount; the remainder sen goes to the largest line. Never below zero.
+ */
+function applyJobDiscount(
+  lines: QuoteLine[],
+  discount: { kind: 'amount'; amount_sen: number } | { kind: 'percent'; bps: number } | null,
+  warnings: Warning[],
+): void {
+  if (!discount) return;
+  const base = lines.reduce((a, l) => a + Math.max(0, l.amount_sen), 0);
+  if (base === 0) return;
+  const wanted = discount.kind === 'percent' ? applyBps(base, discount.bps) : discount.amount_sen;
+  const total = Math.min(wanted, base);
+  let given = 0;
+  let largest = lines[0]!;
+  for (const l of lines) {
+    if (l.amount_sen > largest.amount_sen) largest = l;
+    const share = Math.floor((total * Math.max(0, l.amount_sen)) / base);
+    l.discount_sen += share;
+    l.amount_sen -= share;
+    given += share;
+  }
+  largest.discount_sen += total - given;
+  largest.amount_sen -= total - given;
+  warnings.push({
+    code: 'JOB_DISCOUNT',
+    severity: 'info',
+    message: `Discount ${formatRM(total)} applied${discount.kind === 'percent' ? ` (${formatBps(discount.bps)})` : ''}.`,
+    message_ms: `Diskaun ${formatRM(total)} diberi.`,
+    data: { discount_sen: total },
+  });
+}

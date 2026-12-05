@@ -81,3 +81,16 @@ describe('sentence fragments heard as items', () => {
     expect(tidySpec(spec({ lines, venue: { label: 'Dataran Shah Alam', city: null } }), catalogue, 'x', '2026-12-05').lines.map((l) => l.free_text)).toEqual(['they want a laser show']);
   });
 });
+
+describe('misheard venues', () => {
+  it('snaps "Mytech" to MITEC and fixes the title', () => {
+    const out = tidySpec(spec({ venue: { label: 'Mytech', city: null }, title: 'Mytech dinner, 1500 pax' }), catalogue, 'x', '2026-12-05', [{ label: 'MITEC', city: 'Kuala Lumpur', aliases: ['mytech'] }]);
+    expect(out.venue).toEqual({ label: 'MITEC', city: 'Kuala Lumpur' });
+    expect(out.title).toBe('MITEC dinner, 1500 pax');
+  });
+  it('flags outstation venues and leaves unknown venues alone', () => {
+    const venues = [{ label: 'SPICE Arena', city: 'Penang', aliases: ['spice'], outstation: true }];
+    expect(tidySpec(spec({ venue: { label: 'Spice Arena Penang', city: null } }), catalogue, 'x', '2026-12-05', venues).flags.outstation).toBe(true);
+    expect(tidySpec(spec({ venue: { label: 'Grand Hall', city: null } }), catalogue, 'x', '2026-12-05', venues).venue?.label).toBe('Grand Hall');
+  });
+});

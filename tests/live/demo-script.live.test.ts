@@ -121,6 +121,16 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       await tap(second.approve);
       expect(sent.filter((s) => s.kind === 'doc')).toHaveLength(2);
 
+      // discount on request
+      const pdf2 = sent.filter((x) => x.kind === 'doc').at(-1)!;
+      await say({ text: 'Client minta diskaun RM2000, boleh?', reply_to_message: { message_id: pdf2.id } });
+      const disc = await untilDraft();
+      expect(disc.draft.text).toMatch(/Discount now RM2,000\.00/);
+      expect(disc.draft.text).toMatch(/Subtotal: RM40,700\.00 → RM38,700\.00/);
+      await tap(disc.approve);
+      expect(sent.filter((x) => x.kind === 'doc')).toHaveLength(3);
+      expect(first.draft.text).toContain('MITEC');
+
       expect((await say({ text: '/out' })).text).toContain('Out today');
       expect((await say({ text: '/money' })).text).toContain('Next 6 weeks');
       expect((await say({ text: '/supplier lighting' })).text).toContain('1. LightWave');

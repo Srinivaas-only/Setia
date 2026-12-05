@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LineRequest, IsoDate, Size } from './jobspec';
+import { LineRequest, IsoDate, Size, JobDiscount } from './jobspec';
 
 /**
  * ChangeOp union — TECH_SPEC §4.2 (verbatim schema).
@@ -50,5 +50,6 @@ export const ChangeOp = z.discriminatedUnion('op', [
   z.object({ op: z.literal('set_hours_per_day'), hours: z.number().positive().max(24), ...Evidence }),
   z.object({ op: z.literal('set_flag'), flag: z.string(), value: z.boolean(), ...Evidence }),
   z.object({ op: z.literal('note'), text: z.string().max(200), ...Evidence }),
+  z.object({ op: z.literal('set_discount'), discount: JobDiscount.nullable(), ...Evidence }),
 ]);
 export type ChangeOp = z.infer<typeof ChangeOp>;

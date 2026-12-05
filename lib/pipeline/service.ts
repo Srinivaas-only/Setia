@@ -28,7 +28,7 @@ import { redact } from '@/lib/privacy/redact';
 import { applyFreeTextAnswer, applyOptionAnswer, type OpenQuestion } from './answer';
 import type { Emit } from './emitter';
 import { parseDay, todayIn } from './reports';
-import { questionText, tidyAfterOps, tidyOps, tidySpec } from './tidy';
+import { questionText, tidyAfterOps, tidyOps, tidySpec, type KnownVenue } from './tidy';
 import { asrStage, extractStage, streamReceipt, type WorkspaceContext } from './stages';
 
 export type Actor = { userId: string; isTeam: boolean };
@@ -414,7 +414,8 @@ async function extractAndCreate(
     }
   }
 
-  let spec = tidySpec(extracted.spec, loaded.ctx.catalogue, transcript, day.date);
+  const venues = ((loaded.ctx.config as { venues?: KnownVenue[] }).venues ?? []);
+  let spec = tidySpec(extracted.spec, loaded.ctx.catalogue, transcript, day.date, venues);
   let clientId: string | null = null;
   const label = await deps.db.rpc('next_client_label', { ws: input.workspaceId });
   if (!label.error && typeof label.data === 'string') {

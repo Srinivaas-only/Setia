@@ -32,7 +32,31 @@ function defaultQuantity(spec: JobSpec, catalogue: Catalogue): JobSpec {
   };
 }
 
-export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string, messageDate: string): JobSpec {
+export type KnownVenue = { label: string; city?: string; aliases?: string[]; outstation?: boolean };
+
+const squash = (v: string): string => v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+
+/** Speech recognition mangles venue names ("Mytech", "my tech" for MITEC): snap to the company's own venue list. */
+export function snapVenue(spec: JobSpec, venues: KnownVenue[]): JobSpec {
+  if (!spec.venue || venues.length === 0) return spec;
+  const heard = squash(spec.venue.label);
+  const hit = venues.find((v) => [v.label, ...(v.aliases ?? [])].some((name) => {
+    const n = squash(name);
+    return n.length >= 4 && (heard === n || heard.startsWith(n) || heard.includes(n));
+  }));
+  if (!hit) return spec;
+  const at = spec.title.toLowerCase().indexOf(spec.venue.label.toLowerCase());
+  const title = at >= 0 ? `${spec.title.slice(0, at)}${hit.label}${spec.title.slice(at + spec.venue.label.length)}`.slice(0, 80) : spec.title;
+  return {
+    ...spec,
+    title,
+    venue: { label: hit.label, city: hit.city ?? spec.venue.city },
+    flags: hit.outstation ? { ...spec.flags, outstation: true } : spec.flags,
+  };
+}
+
+export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string, messageDate: string, venues: KnownVenue[] = []): JobSpec {
+  spec = snapVenue(spec, venues);
   const invented = spec.show_dates.length === 1 && spec.show_dates[0] === messageDate && !SAYS_TODAY.test(transcript) && !transcript.includes(messageDate);
   const opening = transcript.trim().toLowerCase();
   // not requests: a head count, "how much?", or the note's own opening sentence echoed back

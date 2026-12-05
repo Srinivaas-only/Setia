@@ -26,6 +26,7 @@ OPERATIONS (use only these):
 - {"op":"set_hours_per_day","hours":number}
 - {"op":"set_flag","flag":"outstation","value":boolean}
 - {"op":"note","text":string}
+- {"op":"set_discount","amount_rm":number} or {"op":"set_discount","percent":number}; {"op":"set_discount"} with neither removes the discount
 Every operation also has "evidence" (the client's exact words, max 120 chars) and "confidence" (0 to 1).
 
 RULES
@@ -35,7 +36,8 @@ RULES
 3. A "setup day" or "load-in day" is a rehearsal day, never an item. "add 2 rehearsal days / 2 hari rehearsal" -> set_rehearsal count 2 (add to existing rehearsal count if the client says "another"). dates null unless the client says them.
 4. Date moves ("tukar ke Sabtu", "shift to the 19th") -> set_show_dates with all new show dates. Today is {{message_date}} ({{message_weekday}}).
 5. Items not in CATALOGUE -> add_line with item_ref null.
-6. If the client says "the rest stays the same / yang lain sama", output only the changes.
+6. Discounts: "give RM300 discount / potong 300 / kasi diskaun 300" -> set_discount amount_rm 300; "10% off / diskaun 10 peratus" -> set_discount percent 10. Copy the number the client said; never work out a price.
+6b. If the client says "the rest stays the same / yang lain sama", output only the changes.
 7. If part of the message is unclear, add it to "ambiguities"; do not guess.
 8. Privacy: never output names, phone numbers, IC numbers or bank details.
 

@@ -1461,3 +1461,31 @@ describe('money — formatBps negative fractional', () => {
     expect(formatBps(-85)).toBe('-0.9%');
   });
 });
+
+describe('job discount (owner goodwill)', () => {
+  const base = { ...MITEC_V1 };
+  const price = (discount: JobSpec['discount']) => priceQuote({ spec: { ...base, discount }, catalogue: demoAVCatalogue, rules: demoAVRules, payments_sen: [] });
+  it('an amount comes off the subtotal exactly, and SST is charged on the discounted amount', () => {
+    const before = price(null);
+    const after = price({ kind: 'amount', amount_sen: 30_000 });
+    expect(after.totals.subtotal_sen).toBe(before.totals.subtotal_sen - 30_000);
+    expect(after.totals.tax_sen).toBeLessThan(before.totals.tax_sen);
+    expect(after.lines.every((l) => l.amount_sen >= 0)).toBe(true);
+    expect(after.warnings.find((w) => w.code === 'JOB_DISCOUNT')?.data?.discount_sen).toBe(30_000);
+  });
+  it('a percentage is taken from the subtotal', () => {
+    const before = price(null);
+    expect(price({ kind: 'percent', bps: 1000 }).totals.subtotal_sen).toBe(before.totals.subtotal_sen - Math.round(before.totals.subtotal_sen / 10));
+  });
+  it('never goes below zero', () => {
+    expect(price({ kind: 'amount', amount_sen: 999_999_999 }).totals.subtotal_sen).toBe(0);
+  });
+  it('set_discount sets and clears it', () => {
+    const set = applyOps(base, [{ op: 'set_discount', discount: { kind: 'percent', bps: 500 }, evidence: '5% off', confidence: 1 }], demoAVCatalogue, demoAVRules);
+    expect(set.spec.discount).toEqual({ kind: 'percent', bps: 500 });
+    expect(applyOps(set.spec, [{ op: 'set_discount', discount: null, evidence: 'no discount', confidence: 1 }], demoAVCatalogue, demoAVRules).spec.discount).toBeNull();
+  });
+  it('a quote with nothing priced ignores the discount', () => {
+    expect(priceQuote({ spec: { ...base, lines: [], discount: { kind: 'amount', amount_sen: 100 } }, catalogue: demoAVCatalogue, rules: { ...demoAVRules, minimum: null }, payments_sen: [] }).totals.subtotal_sen).toBe(0);
+  });
+});

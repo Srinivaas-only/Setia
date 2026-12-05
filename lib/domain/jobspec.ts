@@ -28,6 +28,13 @@ export const LineRequest = z.object({
 });
 export type LineRequest = z.infer<typeof LineRequest>;
 
+/** Owner-given discount on the whole job: a fixed amount (sen) or a percentage (bps). */
+export const JobDiscount = z.union([
+  z.object({ kind: z.literal('amount'), amount_sen: z.number().int().positive() }),
+  z.object({ kind: z.literal('percent'), bps: z.number().int().positive().max(10000) }),
+]);
+export type JobDiscount = z.infer<typeof JobDiscount>;
+
 export const JobSpec = z.object({
   schema_version: z.literal(1),
   title: z.string().max(80), // "MITEC dinner, 1,500 pax"
@@ -46,6 +53,7 @@ export const JobSpec = z.object({
   field_confidence: z.record(z.string(), z.number().min(0).max(1)).default({}), // keys: show_dates, venue, pax
   assumptions: z.array(z.string().max(160)).default([]),
   next_line_seq: z.number().int().positive(), // for allocating l{n}
+  discount: JobDiscount.nullable().optional(), // absent/null = no job discount
 });
 export type JobSpec = z.infer<typeof JobSpec>;
 

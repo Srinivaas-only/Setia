@@ -35,6 +35,8 @@ const RawOp = z.object({
   flag: z.string().optional(),
   value: z.boolean().optional(),
   text: z.string().optional(),
+  amount_rm: z.number().nonnegative().optional(),
+  percent: z.number().nonnegative().max(100).optional(),
 });
 
 export const ChangeOutput = z.object({
@@ -117,6 +119,12 @@ function toChangeOp(raw: z.infer<typeof RawOp>, job: JobSpec): z.infer<typeof Ch
     case 'set_flag':
       if (!raw.flag) return null;
       return { op: 'set_flag', evidence: raw.evidence, confidence: raw.confidence, flag: raw.flag, value: raw.value ?? true };
+    case 'set_discount': {
+      // the client's own figure, converted to sen once here; 0 / nothing = remove the discount
+      if (raw.percent && raw.percent > 0) return { op: 'set_discount', evidence: raw.evidence, confidence: raw.confidence, discount: { kind: 'percent', bps: Math.round(raw.percent * 100) } };
+      if (raw.amount_rm && raw.amount_rm > 0) return { op: 'set_discount', evidence: raw.evidence, confidence: raw.confidence, discount: { kind: 'amount', amount_sen: Math.round(raw.amount_rm * 100) } };
+      return { op: 'set_discount', evidence: raw.evidence, confidence: raw.confidence, discount: null };
+    }
     case 'note':
       if (typeof raw.text !== 'string') return null;
       return { op: 'note', evidence: raw.evidence, confidence: raw.confidence, text: raw.text };

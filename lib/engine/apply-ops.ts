@@ -193,6 +193,12 @@ export function applyOps(
         applied.push(op);
         break;
       }
+
+      case 'set_discount': {
+        spec = { ...spec, discount: op.discount };
+        applied.push(op);
+        break;
+      }
     }
   }
 

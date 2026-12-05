@@ -155,6 +155,7 @@ export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLab
     `Draft v${opts.version ?? 1} · ${spec.title}`,
     `${dateLabel}${venue ? ` · ${venue}` : ''}${spec.pax ? ` · ${spec.pax} pax` : ''} · ${clientLabel}`,
     categoryLines,
+    ...(t.discount_total_sen > 0 && spec.discount ? [`🏷 Discount ${formatRM(jobDiscountOf(result))} included`] : []),
     `Subtotal ${formatRM(t.subtotal_sen)} · SST ${formatRM(t.tax_sen)}`,
     `Total ${formatRM(t.total_sen)} · Deposit ${(t.deposit_rate_bps / 100).toFixed(0)}% ${formatRM(t.deposit_required_sen)}`,
     `${clashCount} clashes${marginBps !== null ? ` · margin ${(marginBps / 100).toFixed(1)}%` : ''}`,
@@ -165,6 +166,11 @@ export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLab
   ].join('\n');
 
   return { text: clip(text), replyMarkup: cardButtons(result, opts) };
+}
+
+/** The owner's job discount (multi-day discounts are part of line prices). */
+function jobDiscountOf(result: QuoteResult): number {
+  return Number(result.warnings.find((w) => w.code === 'JOB_DISCOUNT')?.data?.discount_sen ?? 0);
 }
 
 /** Before/after card for a change order. */
@@ -180,7 +186,11 @@ export function formatDiffMessage(
     const delta = m.delta === 0 ? '' : ` (${m.delta > 0 ? '+' : '−'}${formatRM(Math.abs(m.delta))})`;
     return `${label}: ${formatRM(m.before)} → ${formatRM(m.after)}${delta}`;
   };
-  const lines = diff.lines.map((l) => {
+  // a discount change touches every line; show it once instead
+  const discountAfter = jobDiscountOf(result);
+  const onlyRepriced = (l: QuoteDiff['lines'][number]) => l.change === 'changed' && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen');
+  const discountChanged = diff.totals.discount_total_sen.delta !== 0 && diff.lines.some(onlyRepriced);
+  const lines = diff.lines.filter((l) => !(discountChanged && onlyRepriced(l))).map((l) => {
     if (l.change === 'added') return `➕ ${l.name} ${formatRM(l.after!.amount_sen)}`;
     if (l.change === 'removed') return `➖ ${l.name} ${formatRM(l.before!.amount_sen)}`;
     return `✏️ ${l.name} ${formatRM(l.before!.amount_sen)} → ${formatRM(l.after!.amount_sen)}`;
@@ -198,6 +208,7 @@ export function formatDiffMessage(
     ...(datesChanged ? [`Date: ${diff.dates.show_before.join(', ') || '-'} → ${diff.dates.show_after.join(', ') || '-'}`] : []),
     ...(rehearsalChanged ? [`Rehearsal days: ${diff.dates.rehearsal_before.length} → ${diff.dates.rehearsal_after.length}`] : []),
     ...lines,
+    ...(discountChanged ? [discountAfter > 0 ? `🏷 Discount now ${formatRM(discountAfter)}` : '🏷 Discount removed'] : []),
     '',
     money('subtotal_sen', 'Subtotal'),
     money('tax_sen', 'SST'),
