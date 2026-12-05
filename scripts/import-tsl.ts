@@ -18,6 +18,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { parseCsv, buildCatalogueFromCsvs, catalogueToCsvs, type ImportCsvs } from '../lib/ai/ratecard-import';
+import {
+  TaxParams, DepositParams, MultiDayParams, RehearsalParams, MinimumParams, SurchargeParams, MarginParams, OvertimeParams,
+} from '../lib/domain/rules-params';
+
+/** A mistyped rule must stop the import, not silently price without it. */
+const RULE_SCHEMAS: Record<string, { safeParse: (v: unknown) => { success: boolean; data?: unknown; error?: { issues: { path: PropertyKey[]; message: string }[] } } }> = {
+  tax: TaxParams,
+  deposit: DepositParams,
+  multi_day_discount: MultiDayParams,
+  rehearsal_day: RehearsalParams,
+  minimum_charge: MinimumParams,
+  surcharge: SurchargeParams,
+  margin_guardrail: MarginParams,
+  overtime: OvertimeParams,
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -84,6 +99,14 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const csvs = loadCsvs(path.resolve(dir));
+  const ruleRows = csvs.rules.map((r) => {
+    const kind = r.kind!.trim();
+    const schema = RULE_SCHEMAS[kind];
+    if (!schema) throw new Error(`rules.csv: unknown rule kind "${kind}"`);
+    const parsed = schema.safeParse(JSON.parse(r.params_json ?? ''));
+    if (!parsed.success) throw new Error(`rules.csv ${kind}: ${parsed.error!.issues.map((i) => `${i.path.map(String).join('.')} ${i.message}`).join('; ')}`);
+    return { kind, name: r.name?.trim() || kind, params: parsed.data as Record<string, unknown> };
+  });
   const { catalogue, rules, inventory } = buildCatalogueFromCsvs(csvs);
   console.info(`[import-tsl] parsed ${Object.keys(catalogue.items).length} items, ${inventory.length} inventory rows, ${csvs.rules.length} rules`);
 
@@ -113,15 +136,13 @@ async function main(): Promise<void> {
   const nextVersion = (count ?? 0) + 1;
   const { data: rc, error: rcErr } = await client
     .from('rate_cards')
-    .insert({ workspace_id: wsId, name: `TSL rate card v${nextVersion}`, version: nextVersion, is_active: true })
+    .insert({ workspace_id: wsId, name: `TSL rate card v${nextVersion}`, version: nextVersion, is_active: false })
     .select('id')
     .single();
   if (rcErr) throw new Error(`rate card insert failed: ${rcErr.message}`);
   const rcId = rc!.id as string;
 
-  // Deactivate older cards
-  await client.from('rate_cards').update({ is_active: false }).eq('workspace_id', wsId).neq('id', rcId);
-
+  const itemIds = new Map<string, string>();
   for (const [i, item] of Object.values(catalogue.items).sort((a, b) => a.sort_order - b.sort_order).entries()) {
     const { data: ri, error } = await client
       .from('rate_items')
@@ -136,24 +157,50 @@ async function main(): Promise<void> {
       .select('id')
       .single();
     if (error) throw new Error(`rate item ${item.code} failed: ${error.message}`);
+    itemIds.set(item.code, ri!.id as string);
     if (item.tiers.length > 0) {
-      await client.from('rate_item_tiers').insert(item.tiers.map((t) => ({
+      const { error: tierErr } = await client.from('rate_item_tiers').insert(item.tiers.map((t) => ({
         workspace_id: wsId, rate_item_id: ri!.id, tier_label: t.label, min_value: t.min,
         max_value: t.max, rate_sen: t.rate_sen, cost_sen: t.cost_sen,
       })));
+      if (tierErr) throw new Error(`tiers for ${item.code} failed: ${tierErr.message}`);
     }
   }
-  for (const r of csvs.rules) {
-    const params = (() => { try { return JSON.parse(r.params_json ?? '{}') as Record<string, unknown>; } catch { return {}; } })();
-    await client.from('rules').insert({ workspace_id: wsId, rate_card_id: rcId, kind: r.kind!.trim(), name: r.name?.trim() ?? r.kind!.trim(), params });
+  for (const r of ruleRows) {
+    const { error } = await client.from('rules').insert({ workspace_id: wsId, rate_card_id: rcId, ...r });
+    if (error) throw new Error(`rule ${r.kind} failed: ${error.message}`);
   }
   for (const invRow of inventory) {
-    await client.from('inventory_items').insert({
-      workspace_id: wsId, code: invRow.code, name: invRow.name, unit_label: invRow.unit_label,
-      quantity_owned: invRow.quantity_owned, subrent_cost_sen: invRow.subrent_cost_sen,
-      subrent_label: invRow.subrent_label, tight_threshold_bps: invRow.tight_threshold_bps,
-    });
+    const { error } = await client.from('inventory_items').upsert(
+      {
+        workspace_id: wsId, code: invRow.code, name: invRow.name, unit_label: invRow.unit_label,
+        quantity_owned: invRow.quantity_owned, subrent_cost_sen: invRow.subrent_cost_sen,
+        subrent_label: invRow.subrent_label, tight_threshold_bps: invRow.tight_threshold_bps,
+      },
+      { onConflict: 'workspace_id,code' },
+    );
+    if (error) throw new Error(`inventory ${invRow.code} failed: ${error.message}`);
   }
+  const { data: stock, error: stockErr } = await client.from('inventory_items').select('id, code').eq('workspace_id', wsId);
+  if (stockErr) throw new Error(`inventory load failed: ${stockErr.message}`);
+  const stockId = new Map((stock ?? []).map((s) => [s.code as string, s.id as string]));
+  const links = Object.values(catalogue.items).flatMap((item) =>
+    item.inventory.map((l) => {
+      const inventoryId = stockId.get(l.inventory_code);
+      if (!inventoryId) throw new Error(`inventory-links: unknown inventory code ${l.inventory_code} (item ${item.code})`);
+      return { workspace_id: wsId, rate_item_id: itemIds.get(item.code)!, inventory_item_id: inventoryId, basis: l.basis, qty_per: l.qty_per };
+    }),
+  );
+  if (links.length > 0) {
+    const { error } = await client.from('rate_item_inventory').insert(links);
+    if (error) throw new Error(`inventory links failed: ${error.message}`);
+  }
+
+  // switch over only after everything loaded
+  const off = await client.from('rate_cards').update({ is_active: false }).eq('workspace_id', wsId).neq('id', rcId);
+  if (off.error) throw new Error(`deactivate failed: ${off.error.message}`);
+  const on = await client.from('rate_cards').update({ is_active: true }).eq('id', rcId);
+  if (on.error) throw new Error(`activate failed: ${on.error.message}`);
   console.info(`[import-tsl] TSL rate card v${nextVersion} loaded (${Object.keys(catalogue.items).length} items).`);
 }
 

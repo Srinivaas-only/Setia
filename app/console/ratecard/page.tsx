@@ -66,7 +66,7 @@ async function loadWorkspace(): Promise<{ workspaceId: string | null; cards: Car
   const { data: memberships } = await supabase
     .from('memberships')
     .select('workspace_id')
-    .eq('user_id', user.id);
+    .eq('user_id', user.id).order('created_at', { ascending: true });
   const wsId = ((memberships ?? []) as { workspace_id: string }[])[0]?.workspace_id ?? null;
   if (!wsId) return { workspaceId: null, cards: [], items: [], rules: [] };
 

@@ -24,24 +24,25 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       return errorResponse(503, 'TELEGRAM_NOT_CONFIGURED', 'Telegram is not configured.', 'Telegram tidak dikonfigurasi.');
     }
 
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]!).padStart(6, '0').slice(0, 6);
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
     const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
 
     const db = getAdminClient();
-    await db.from('telegram_link_codes').insert({
+    const { error: codeErr } = await db.from('telegram_link_codes').insert({
       code,
       workspace_id: workspaceId,
       user_id: membership.user_id,
       expires_at: expiresAt,
     });
+    if (codeErr) return errorResponse(500, 'INTERNAL', 'Could not create a code — try again.', 'Tidak dapat cipta kod — cuba lagi.');
     await db.from('events').insert({
       workspace_id: workspaceId,
-      type: 'telegram.linked',
+      type: 'telegram.code_issued',
       source: membership.is_team ? 'team_test' : 'real_user',
       payload: { code_issued: true },
     });
 
-    const botUsername = env.TELEGRAM_BOT_USERNAME || 'setia_bot';
+    const botUsername = env.TELEGRAM_BOT_USERNAME || 'SetiaxBOT';
     return NextResponse.json(
       {
         code,

@@ -32,6 +32,7 @@ export const dynamic = 'force-dynamic';
 type VersionRow = {
   id: string;
   version: number;
+  spec: JobSpec;
   snapshot: QuoteResult | null;
   created_at: string;
 };
@@ -125,7 +126,7 @@ async function loadJobPage(jobId: string, selectedVersionParam: string | null): 
 
   const { data: versionRows } = await db
     .from('quote_versions')
-    .select('id, version, snapshot, created_at')
+    .select('id, version, spec, snapshot, created_at')
     .eq('job_id', jobId)
     .order('version', { ascending: true });
   const versions = (versionRows ?? []) as VersionRow[];
@@ -134,7 +135,7 @@ async function loadJobPage(jobId: string, selectedVersionParam: string | null): 
   const selected =
     (Number.isInteger(requested) && requested > 0 ? versions.find((ver) => ver.version === requested) : undefined) ??
     versions[versions.length - 1] ??
-    { id: '', version: 0, snapshot: null, created_at: '' };
+    { id: '', version: 0, spec: jobRow.spec, snapshot: null, created_at: '' };
 
   if (versions.length === 0) {
     return {
@@ -197,17 +198,18 @@ async function loadJobPage(jobId: string, selectedVersionParam: string | null): 
   if (itemCodes.size > 0) {
     const { data: tierRows } = await db
       .from('rate_item_tiers')
-      .select('rate_item_code, tier_label, min_value, max_value, rate_sen, cost_sen')
-      .in('rate_item_code', Array.from(itemCodes));
-    for (const t of (tierRows ?? []) as {
-      rate_item_code: string;
+      .select('tier_label, min_value, max_value, rate_sen, cost_sen, rate_items!inner(code)')
+      .eq('workspace_id', jobRow.workspace_id)
+      .in('rate_items.code', Array.from(itemCodes));
+    for (const t of (tierRows ?? []) as unknown as {
+      rate_items: { code: string };
       tier_label: string;
       min_value: number;
       max_value: number | null;
       rate_sen: number;
       cost_sen: number | null;
     }[]) {
-      const list = tiersByCode[t.rate_item_code] ?? [];
+      const list = tiersByCode[t.rate_items.code] ?? [];
       list.push({
         label: t.tier_label,
         min: t.min_value,
@@ -215,7 +217,7 @@ async function loadJobPage(jobId: string, selectedVersionParam: string | null): 
         rate_sen: Number(t.rate_sen),
         cost_sen: t.cost_sen === null ? null : Number(t.cost_sen),
       });
-      tiersByCode[t.rate_item_code] = list;
+      tiersByCode[t.rate_items.code] = list;
     }
   }
 
@@ -294,7 +296,6 @@ export default async function JobPage({
         }}
         versions={versions.map((ver) => ({ version: ver.version, approved: ver.id === job.approvedVersionId }))}
         selectedVersion={selected.version || 1}
-        onSelectVersion={(ver) => ver}
         strings={{ ...t.job.header, status: t.job.status }}
         deleteStrings={{ confirm: 'confirm', cancel: t.common.cancel, label: 'Delete job' }}
       />
@@ -374,8 +375,8 @@ export default async function JobPage({
                 toVersion={diffData.to.version}
                 fromLabel={diffData.from.id === job.approvedVersionId ? t.job.version.approved : ''}
                 toLabel={diffData.to.id === job.currentVersionId ? t.job.tabs.quote : ''}
-                beforeSpec={job.spec}
-                afterSpec={job.spec}
+                beforeSpec={diffData.from.spec}
+                afterSpec={diffData.to.spec}
                 strings={{
                   lines: t.job.tabs.diff,
                   totals: t.common.total,

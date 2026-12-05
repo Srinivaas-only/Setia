@@ -77,15 +77,17 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
     // next version number (copy-on-write)
     const { data: current } = await db
       .from('rate_cards')
-      .select('id, version, name')
+      .select('id, version, name, is_active')
       .eq('workspace_id', workspaceId)
       .order('version', { ascending: false })
       .limit(1);
     const cur = (current ?? [])[0] as { id: string; version: number; name: string } | undefined;
+    const { data: live } = await db.from('rate_cards').select('id').eq('workspace_id', workspaceId).eq('is_active', true).maybeSingle();
+    const liveId = (live as { id: string } | null)?.id ?? null;
     const nextVersion = (cur?.version ?? 0) + 1;
 
     // 1. new rate card (inactive until activate)
-    const { data: card } = await db
+    const { data: card, error: cardErr } = await db
       .from('rate_cards')
       .insert({
         workspace_id: workspaceId,
@@ -95,33 +97,36 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
       })
       .select('id, version')
       .single();
+    if (cardErr || !card) throw new Error(`rate card insert failed: ${cardErr?.message}`);
     const cardRow = card as { id: string; version: number };
 
-    // 2. copy current rules (copy-on-write)
+    // 2. copy current rules (copy-on-write); a first card starts with editable
+    //    defaults: 50% deposit, SST off until the owner confirms registration
+    let ruleRows: { kind: string; name: string; params: Record<string, unknown>; priority: number; active: boolean }[] = [];
     if (cur) {
-      const { data: rules } = await db
-        .from('rules')
-        .select('kind, name, params, priority, active')
-        .eq('rate_card_id', cur.id);
-      const ruleRows = (rules ?? []) as { kind: string; name: string; params: Record<string, unknown>; priority: number; active: boolean }[];
-      if (ruleRows.length > 0) {
-        await db.from('rules').insert(
-          ruleRows.map((r) => ({
-            workspace_id: workspaceId,
-            rate_card_id: cardRow.id,
-            kind: r.kind,
-            name: r.name,
-            params: r.params,
-            priority: r.priority,
-            active: r.active,
-          })),
-        );
-      }
+      const { data: rules, error } = await db.from('rules').select('kind, name, params, priority, active').eq('rate_card_id', liveId ?? cur.id);
+      if (error) throw new Error(`rules load failed: ${error.message}`);
+      ruleRows = (rules ?? []) as typeof ruleRows;
     }
+    if (ruleRows.length === 0) {
+      ruleRows = [
+        { kind: 'deposit', name: 'Deposit 50%', params: { rate_bps: 5000, basis: 'subtotal', round_to_sen: 100 }, priority: 100, active: true },
+        {
+          kind: 'tax',
+          name: 'SST',
+          params: { sst_registered: false, label: 'SST', rate_bps_by_category: { equipment: 600, crew: 800, transport: 800 }, default_rate_bps: 800, confirm_note: 'Turn SST on only if registered; confirm rates with your accountant.' },
+          priority: 100,
+          active: true,
+        },
+      ];
+    }
+    const rulesIns = await db.from('rules').insert(ruleRows.map((r) => ({ workspace_id: workspaceId, rate_card_id: cardRow.id, ...r })));
+    if (rulesIns.error) throw new Error(`rules insert failed: ${rulesIns.error.message}`);
 
     // 3. insert items (+ tiers)
+    const itemIds = new Map<string, string>();
     for (const item of parsed.data.items) {
-      const { data: inserted } = await db
+      const { data: inserted, error: itemErr } = await db
         .from('rate_items')
         .insert({
           workspace_id: workspaceId,
@@ -133,7 +138,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
           unit_label: item.unit_label,
           rate_sen: item.rate_sen,
           cost_sen: item.cost_sen,
-          tier_basis: item.tiers.length > 0 ? 'quantity' : null,
+          tier_basis: item.tiers.length > 0 ? (item.unit_type === 'per_pax' ? 'pax' : 'quantity') : null,
           aliases: item.aliases,
           is_package: false,
           sort_order: 100,
@@ -141,9 +146,11 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
         })
         .select('id')
         .single();
-      const itemRow = inserted as { id: string } | null;
-      if (itemRow && item.tiers.length > 0) {
-        await db.from('rate_item_tiers').insert(
+      if (itemErr || !inserted) throw new Error(`rate item ${item.code} failed: ${itemErr?.message}`);
+      const itemRow = inserted as { id: string };
+      itemIds.set(item.code, itemRow.id);
+      if (item.tiers.length > 0) {
+        const tierIns = await db.from('rate_item_tiers').insert(
           item.tiers.map((t) => ({
             workspace_id: workspaceId,
             rate_item_id: itemRow.id,
@@ -154,30 +161,51 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
             cost_sen: null,
           })),
         );
+        if (tierIns.error) throw new Error(`tiers for ${item.code} failed: ${tierIns.error.message}`);
       }
     }
 
-    // 4. inventory rows (quantity_owned only — links come from the console)
+    // 4. inventory rows; an item sharing a stock code consumes that stock 1:1
     for (const inv of parsed.data.inventory) {
-      await db.from('inventory_items').upsert(
-        {
-          workspace_id: workspaceId,
-          code: inv.code,
-          name: inv.name,
-          unit_label: 'pcs',
-          quantity_owned: inv.quantity_owned,
-          subrent_cost_sen: null,
-          subrent_label: null,
-          tight_threshold_bps: 1000,
-        },
+      const { error } = await db.from('inventory_items').upsert(
+        { workspace_id: workspaceId, code: inv.code, name: inv.name, quantity_owned: inv.quantity_owned },
         { onConflict: 'workspace_id,code' },
       );
+      if (error) throw new Error(`inventory ${inv.code} failed: ${error.message}`);
+    }
+    const { data: stock, error: stockErr } = await db.from('inventory_items').select('id, code').eq('workspace_id', workspaceId);
+    if (stockErr) throw new Error(`inventory load failed: ${stockErr.message}`);
+    const links = ((stock ?? []) as { id: string; code: string }[]).flatMap((s) => {
+      const itemId = itemIds.get(s.code);
+      return itemId ? [{ workspace_id: workspaceId, rate_item_id: itemId, inventory_item_id: s.id, basis: 'quantity', qty_per: 1 }] : [];
+    });
+    // keep hand-made links from the previous card (matched by item code)
+    if (liveId) {
+      const { data: old, error } = await db.from('rate_item_inventory').select('inventory_item_id, basis, qty_per, rate_items!inner(code, rate_card_id)').eq('rate_items.rate_card_id', liveId);
+      if (error) throw new Error(`links load failed: ${error.message}`);
+      for (const l of (old ?? []) as unknown as { inventory_item_id: string; basis: string; qty_per: number; rate_items: { code: string } }[]) {
+        const itemId = itemIds.get(l.rate_items.code);
+        if (itemId && !links.some((x) => x.rate_item_id === itemId && x.inventory_item_id === l.inventory_item_id)) {
+          links.push({ workspace_id: workspaceId, rate_item_id: itemId, inventory_item_id: l.inventory_item_id, basis: l.basis, qty_per: l.qty_per });
+        }
+      }
+    }
+    if (links.length > 0) {
+      const { error } = await db.from('rate_item_inventory').insert(links);
+      if (error) throw new Error(`inventory links failed: ${error.message}`);
     }
 
-    // 5. activate (unique one-active index flips the old card off)
-    if (parsed.data.activate && cur) {
-      await db.from('rate_cards').update({ is_active: false }).eq('id', cur.id);
-      await db.from('rate_cards').update({ is_active: true }).eq('id', cardRow.id);
+    // 5. activate when asked, or when the workspace has no live card yet
+    if (parsed.data.activate || !liveId) {
+      if (liveId) {
+        const off = await db.from('rate_cards').update({ is_active: false }).eq('id', liveId);
+        if (off.error) throw new Error(`deactivate failed: ${off.error.message}`);
+      }
+      const on = await db.from('rate_cards').update({ is_active: true }).eq('id', cardRow.id);
+      if (on.error) {
+        if (liveId) await db.from('rate_cards').update({ is_active: true }).eq('id', liveId);
+        throw new Error(`activate failed: ${on.error.message}`);
+      }
     }
 
     // 6. import status + event

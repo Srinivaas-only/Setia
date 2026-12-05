@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
       './node_modules/pdfkit/js/standard-fonts/**',
       './node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/standard-fonts/**',
     ],
+    '/api/telegram/webhook': [
+      './node_modules/pdfkit/js/standard-fonts/**',
+      './node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/standard-fonts/**',
+    ],
     '/api/jobs/*/approve': [
       './node_modules/pdfkit/js/standard-fonts/**',
       './node_modules/.pnpm/pdfkit@*/node_modules/pdfkit/js/standard-fonts/**',

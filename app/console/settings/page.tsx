@@ -43,7 +43,7 @@ async function loadSettings(): Promise<{ ws: WorkspaceView | null; members: Memb
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ws: null, members: [], runs: [] };
 
-  const { data: memberships } = await supabase.from('memberships').select('workspace_id, role').eq('user_id', user.id);
+  const { data: memberships } = await supabase.from('memberships').select('workspace_id, role').eq('user_id', user.id).order('created_at', { ascending: true });
   const wsId = ((memberships ?? []) as { workspace_id: string; role: string }[])[0]?.workspace_id;
   if (!wsId) return { ws: null, members: [], runs: [] };
 
@@ -56,15 +56,13 @@ async function loadSettings(): Promise<{ ws: WorkspaceView | null; members: Memb
     .eq('id', wsId)
     .maybeSingle();
 
-  const { data: memberRows } = await supabase
-    .from('memberships')
-    .select('role, is_team, users(email)')
-    .eq('workspace_id', wsId);
-  const members = ((memberRows ?? []) as unknown as { role: string; is_team: boolean; users: { email: string | null } | null }[]).map((m) => ({
-    email: m.users?.email ?? '(unknown)',
-    role: m.role,
-    is_team: m.is_team,
-  }));
+  const { data: memberRows } = await admin.from('memberships').select('user_id, role, is_team').eq('workspace_id', wsId);
+  const members = await Promise.all(
+    ((memberRows ?? []) as { user_id: string; role: string; is_team: boolean }[]).map(async (m) => {
+      const { data: u } = await admin.auth.admin.getUserById(m.user_id);
+      return { email: u.user?.email ?? '(unknown)', role: m.role, is_team: m.is_team };
+    }),
+  );
 
   const { data: runRows } = await supabase
     .from('pipeline_runs')

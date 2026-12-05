@@ -42,7 +42,7 @@ async function loadAudit(filters: { jobId?: string; type?: string; source?: stri
   );
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { workspaceId: null, actorEmail: null, events: [], jobs: [] };
-  const { data: memberships } = await supabase.from('memberships').select('workspace_id').eq('user_id', user.id);
+  const { data: memberships } = await supabase.from('memberships').select('workspace_id').eq('user_id', user.id).order('created_at', { ascending: true });
   const wsId = ((memberships ?? []) as { workspace_id: string }[])[0]?.workspace_id ?? null;
   if (!wsId) return { workspaceId: null, actorEmail: user.email ?? null, events: [], jobs: [] };
 

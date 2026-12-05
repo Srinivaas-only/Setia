@@ -37,7 +37,7 @@ export default async function ImportReviewPage({ params }: { params: Promise<{ i
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) notFound();
 
-  const { data: memberships } = await supabase.from('memberships').select('workspace_id').eq('user_id', user.id);
+  const { data: memberships } = await supabase.from('memberships').select('workspace_id').eq('user_id', user.id).order('created_at', { ascending: true });
   const wsId = ((memberships ?? []) as { workspace_id: string }[])[0]?.workspace_id;
   if (!wsId) notFound();
 

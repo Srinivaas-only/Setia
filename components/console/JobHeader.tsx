@@ -46,7 +46,6 @@ export function JobHeader({
   job,
   versions,
   selectedVersion,
-  onSelectVersion,
   strings,
   deleteStrings,
   canDelete,
@@ -54,7 +53,6 @@ export function JobHeader({
   job: JobHeaderData;
   versions: { version: number; approved: boolean }[];
   selectedVersion: number;
-  onSelectVersion: (version: number) => void;
   strings: JobHeaderStrings;
   deleteStrings: { confirm: string; cancel: string; label: string };
   canDelete?: boolean;
@@ -107,7 +105,7 @@ export function JobHeader({
 
       {versions.length > 0 ? (
         <div className="mt-3">
-          <VersionPicker versions={versions} selected={selectedVersion} onSelect={onSelectVersion} />
+          <VersionPicker versions={versions} selected={selectedVersion} jobId={job.id} />
         </div>
       ) : null}
     </div>

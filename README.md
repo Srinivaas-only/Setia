@@ -23,9 +23,24 @@ RM figure comes from a pure, 100%-unit-tested TypeScript engine.
 4. Answer the one question (screen size) — totals update to **RM47,900.00**.
 5. **Approve** → reply draft + PDF + client page preview.
 
-Verified end-to-end on the live deploy (2026-12-05): s1 run → answer (Standard LED) →
-approve all return HTTP 200; the PDF decodes with a valid `%PDF-` header and `%%EOF`
-trailer; total is exactly RM47,900.00 (golden T1).
+The `/cuba` sandbox runs on demo fixtures. The owner loop (Telegram or console →
+saved job → question → approve → PDF → change order → diff) runs through
+`lib/pipeline/service.ts` and `lib/pipeline/approve.ts`.
+
+## Run the live checks (demo workspace only)
+
+```
+npx tsx --env-file=.env.local scripts/smoke-loop.ts --user <auth-user-id>
+LIVE_USER_ID=<auth-user-id> npx vitest run tests/live   # Telegram wiring, Telegram network faked
+```
+
+## Give someone access
+
+```
+npx tsx --env-file=.env.local scripts/add-owner.ts owner@example.com team-sound-light
+```
+
+Rate card CSV format: copy `templates/ratecard/example-av/` (example figures only).
 
 ## Architecture
 

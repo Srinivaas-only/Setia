@@ -1,0 +1,20 @@
+code,name,unit_label,quantity_owned,subrent_cost,subrent_label,tight_threshold_bps
+LA-SYS,Line array system,set,2,1500.00,Partner rental (KL),1000
+SPK-SYS,Conference speaker set,set,3,200.00,Partner rental (KL),1000
+MIC-HH,Wireless handheld mic,pcs,16,30.00,Partner rental (KL),1000
+MIC-LAP,Wireless lapel mic,pcs,8,30.00,Partner rental (KL),1000
+MIC-HS,Wireless headset mic,pcs,4,35.00,Partner rental (KL),1000
+CON-AUD,Digital audio console,pcs,2,600.00,Partner rental (KL),1000
+SND-MON,Monitor wedge,pcs,12,25.00,Partner rental (KL),1000
+LX-MH,Moving head,pcs,16,180.00,Partner rental (KL),1000
+LX-WASH,LED wash / par,pcs,48,15.00,Partner rental (KL),1000
+LX-FS,Follow-spot,pcs,4,250.00,Partner rental (KL),1000
+CON-LX,Lighting console,pcs,2,500.00,Partner rental (KL),1000
+LX-HAZE,Hazer,pcs,4,60.00,Partner rental (KL),1000
+LED-P39,LED P3.9 panels,sqm,24,80.00,Partner rental (KL),1000
+LED-P48,LED P4.8 panels,sqm,48,60.00,Partner rental (KL),1000
+VID-PROC,LED processor / switcher,set,2,400.00,Partner rental (KL),1000
+VID-PROJ,Projector + screen,set,3,300.00,Partner rental (KL),1000
+TRUSS-SET,Truss & rigging set,set,2,,,1000
+TRUCK-5T,5-ton truck,vehicle,1,900.00,Lorry hire partner,1000
+LORRY-3T,3-ton lorry,vehicle,1,450.00,Lorry hire partner,1000

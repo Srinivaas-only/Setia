@@ -18,7 +18,7 @@ export async function GET(request: Request): Promise<NextResponse | Response> {
   try {
     const user = await requireUser();
     const db = getAdminClient();
-    const { data: memberships } = await db.from('memberships').select('workspace_id').eq('user_id', user.id);
+    const { data: memberships } = await db.from('memberships').select('workspace_id').eq('user_id', user.id).order('created_at', { ascending: true });
     const wsId = ((memberships ?? []) as { workspace_id: string }[])[0]?.workspace_id;
     if (!wsId) throw new HttpError(403, 'FORBIDDEN', 'Not a workspace member.');
 

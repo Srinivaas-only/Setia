@@ -47,7 +47,7 @@ async function loadInventory(): Promise<{ ws: { id: string; slug: string } | nul
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ws: null, rows: [], allocations: [] };
 
-  const { data: memberships } = await supabase.from('memberships').select('workspace_id, workspaces(slug, name)').eq('user_id', user.id);
+  const { data: memberships } = await supabase.from('memberships').select('workspace_id, workspaces(slug, name)').eq('user_id', user.id).order('created_at', { ascending: true });
   const m = ((memberships ?? []) as unknown as { workspace_id: string; workspaces: { slug: string } | null }[])[0];
   if (!m) return { ws: null, rows: [], allocations: [] };
 

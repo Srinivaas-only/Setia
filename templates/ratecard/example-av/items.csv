@@ -1,0 +1,30 @@
+code,name,category,unit_type,unit_label,rate,cost,aliases,is_package,tier_basis,rehearsal_applicable,ot_eligible,presets,sort_order
+SND-LA-PKG,Line array sound package,equipment,per_day,package,0.00,,big concert sound; concert sound; line array; PA system; full PA; sound besar; sistem bunyi; sound system,true,pax,true,false,,1
+SND-SPK-PKG,"Conference speaker package (2 tops, small mixer, 1 tech-ready)",equipment,per_day,package,1200.00,150.00,simple sound; sound simple; speaker kecil; small PA; sound for talk; PA kecil,true,,true,false,,2
+MIC-WL-HH,Wireless handheld mic,equipment,per_day,pcs,150.00,10.00,wireless mic; handheld; wireless handheld; cordless mic; mic tangan; mic wireless,false,,true,false,,3
+MIC-WL-LAP,Wireless lapel mic,equipment,per_day,pcs,150.00,10.00,lapel; clip-on mic; collar mic; mic kolar; lavalier,false,,true,false,,4
+MIC-HEADSET,Wireless headset mic,equipment,per_day,pcs,180.00,12.00,headset mic; headmic; mic kepala,false,,true,false,,5
+RF-COORD,Wireless frequency coordination,equipment,flat,job,500.00,0.00,,false,,true,false,,6
+CON-AUD,Digital audio console (FOH),equipment,per_day,pcs,1800.00,150.00,mixer; console; mixing desk; FOH desk; audio console,false,,true,false,,7
+SND-MON,Stage monitor wedge,equipment,per_day,pcs,120.00,8.00,monitor; wedge; foldback; monitor speaker,false,,true,false,,8
+LX-MH,Moving head (beam/spot),equipment,per_day,pcs,350.00,40.00,moving light; moving head; beam light; sharpy; lampu bergerak; moving lights,false,,true,false,,9
+LX-WASH,LED wash / par light,equipment,per_day,pcs,60.00,5.00,wash light; par light; uplight; par can; lampu warna,false,,true,false,"[{""id"":""p12"",""label"":""12 — small ballroom""},{""id"":""p24"",""label"":""24 — full ballroom""}]",10
+LX-FS,Follow-spot,equipment,per_day,pcs,600.00,50.00,follow spot; followspot; spotlight ikut; spot light ikut orang,false,,true,false,,11
+CON-LX,Lighting console,equipment,per_day,pcs,1500.00,120.00,lighting desk; lighting console; grandMA,false,,true,false,,12
+LX-HAZE,Hazer,equipment,per_day,pcs,250.00,20.00,smoke machine; hazer; haze; asap,false,,true,false,,13
+LED-P39,LED wall P3.9 indoor (fine pitch),equipment,per_day,sqm,0.00,,P3.9; fine LED; LED halus; fine pitch LED,false,quantity,true,false,,14
+LED-P48,LED wall P4.8,equipment,per_day,sqm,0.00,,LED screen; LED wall; big LED; LED besar; skrin LED; LED backdrop; video wall,false,quantity,true,false,"[{""id"":""std"",""label"":""Standard 6m × 3.5m backdrop"",""size"":{""width_m"":6,""height_m"":3.5}},{""id"":""wide"",""label"":""Widescreen 10m × 3.5m"",""size"":{""width_m"":10,""height_m"":3.5}}]",15
+VID-PROC,LED processor & video switcher,equipment,per_day,set,1350.00,100.00,video switcher; processor; switcher,false,,true,false,,16
+VID-PROJ,"Projector 6K lumens + 120"" screen",equipment,per_day,set,900.00,80.00,projector; projektor; projector dengan skrin; screen projector,true,,true,false,,17
+RIG-TRUSS,Truss & rigging package (up to 12 m span),equipment,flat,job,3800.00,900.00,truss; rigging; goal post truss,false,,true,false,,18
+PWR-GEN,100 kVA silent generator (incl. 10 h diesel),equipment,per_day,unit,3100.00,1900.00,genset; generator; power backup,false,,true,false,,19
+CRW-AUDIO,Sound engineer,crew,per_day,person,800.00,550.00,,false,,true,true,,20
+CRW-LX,Lighting operator,crew,per_day,person,700.00,480.00,,false,,true,true,,21
+CRW-LED,LED / video technician,crew,per_day,person,600.00,400.00,,false,,true,true,,22
+CRW-FS,Follow-spot operator,crew,per_day,person,300.00,200.00,,false,,true,true,,23
+CRW-HAND,Stagehand / rigger,crew,per_day,person,250.00,150.00,,false,,false,false,,24
+CRW-CHIEF,Crew chief / project manager,crew,per_day,person,600.00,420.00,,false,,true,true,,25
+CRW-OT,Crew overtime,crew,per_hour,crew-hour,60.00,45.00,,false,,false,false,,26
+TRN-5T,5-ton truck delivery & collection (Klang Valley),transport,flat,job,2000.00,1200.00,,false,,false,false,,27
+TRN-3T,3-ton lorry on standby,transport,per_day,vehicle,800.00,500.00,lorry; lori; 3 ton; standby lorry; lori standby,false,,false,false,,28
+TRN-KM,Outstation mileage,transport,per_unit,km,4.00,2.50,mileage; outstation travel,false,,false,false,,29

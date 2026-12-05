@@ -89,8 +89,10 @@ export function serverEnv(): ServerEnv {
     throw new Error('serverEnv() must never be imported client-side (TECH §11.1)');
   }
   if (!cachedServerEnv) {
-    cachedServerEnv = serverEnvSchema.safeParse(process.env).data
-      ?? serverEnvSchema.parse({}); // re-parse to throw with clear issues
+    // empty strings mean "not set"; a genuinely bad value must fail loudly,
+    // never silently replace every setting with placeholders
+    const set = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
+    cachedServerEnv = serverEnvSchema.parse(set);
   }
   return cachedServerEnv;
 }

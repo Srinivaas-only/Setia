@@ -35,7 +35,7 @@ async function loadInbox(): Promise<{ workspaceId: string | null; jobs: InboxJob
   const { data: memberships } = await supabase
     .from('memberships')
     .select('workspace_id, workspaces(slug, name)')
-    .eq('user_id', user.id);
+    .eq('user_id', user.id).order('created_at', { ascending: true });
   const wsIds = ((memberships ?? []) as { workspace_id: string }[]).map((m) => m.workspace_id);
   if (wsIds.length === 0) return { workspaceId: null, jobs: [] };
 
@@ -79,7 +79,13 @@ export default async function ConsolePage(): Promise<React.ReactElement> {
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold text-slate-900">{t.nav.inbox}</h1>
-      <InboxList jobs={jobs} emptyHint={t.inbox.empty} />
+      {workspaceId ? (
+        <InboxList jobs={jobs} emptyHint={t.inbox.empty} />
+      ) : (
+        <p className="rounded-xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
+          Akaun ini belum dipautkan kepada mana-mana syarikat. / This account is not linked to a company yet — ask your Setia admin to add your email.
+        </p>
+      )}
       {workspaceId ? <NewNoteSheet workspaceId={workspaceId} /> : null}
     </div>
   );

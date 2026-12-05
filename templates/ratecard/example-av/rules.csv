@@ -1,0 +1,9 @@
+kind,name,params_json
+tax,SST (per category),"{""sst_registered"":true,""label"":""SST"",""rate_bps_by_category"":{""equipment"":600,""crew"":800,""transport"":800},""default_rate_bps"":800,""confirm_note"":""Demo rates. Rental of equipment 6% (from 1 Jan 2026), services 8%. Confirm with TSL / accountant.""}"
+deposit,Deposit,"{""rate_bps"":5000,""basis"":""subtotal"",""round_to_sen"":1}"
+multi_day_discount,Multi-day discount,"{""categories"":[""equipment""],""tiers"":[{""min_days"":2,""bps"":1000},{""min_days"":3,""bps"":1500}]}"
+rehearsal_day,Rehearsal,"{""by_category"":{""equipment"":5000,""crew"":10000},""placement"":""before_show""}"
+minimum_charge,Minimum charge,"{""subtotal_sen"":150000,""label"":""Minimum charge"",""category"":""equipment""}"
+surcharge,Surcharge,"{""id"":""outstation"",""label"":""Outstation (outside Klang Valley)"",""categories"":[""equipment"",""crew""],""bps"":1000,""when"":{""type"":""flag"",""flag"":""outstation""}}"
+margin_guardrail,Margin floor,"{""floor_bps"":2500}"
+overtime,Overtime,"{""crew_day_hours"":10,""ot_item_code"":""CRW-OT"",""ot_cost_per_hour_sen"":4500}"

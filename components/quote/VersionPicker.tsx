@@ -5,24 +5,27 @@
 
 'use client';
 
+import { useRouter } from 'next/navigation';
+
 export type VersionOption = { version: number; approved: boolean };
 
 export function VersionPicker({
   versions,
   selected,
-  onSelect,
+  jobId,
 }: {
   versions: VersionOption[];
   selected: number;
-  onSelect: (version: number) => void;
+  jobId: string;
 }): React.ReactElement {
+  const router = useRouter();
   return (
     <div className="flex gap-1">
       {versions.map((v) => (
         <button
           key={v.version}
           type="button"
-          onClick={() => onSelect(v.version)}
+          onClick={() => router.push(`/console/jobs/${jobId}?v=${v.version}`)}
           className={`rounded-full px-3 py-1 text-xs font-medium ${
             selected === v.version ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
           }`}

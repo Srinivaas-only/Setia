@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createBrowserClient } from '@supabase/ssr';
 import { publicEnv } from '@/lib/env';
 
@@ -15,6 +15,12 @@ export default function LoginPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'link') {
+      setError('Pautan tidak sah atau dibuka di pelayar lain — minta pautan baru. / That link failed (expired, or opened in a different browser). Request a new one.');
+    }
+  }, []);
 
   async function sendLink(e: React.FormEvent): Promise<void> {
     e.preventDefault();

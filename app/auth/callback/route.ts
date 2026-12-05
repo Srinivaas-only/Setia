@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
-  const next = url.searchParams.get('next') ?? '/console';
+  const requested = url.searchParams.get('next') ?? '/console';
+  const next = requested.startsWith('/') && !requested.startsWith('//') && !requested.includes('\\') ? requested : '/console';
 
   if (code) {
     const cookieStore = await cookies();
@@ -46,5 +47,5 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   // missing/invalid code → back to login
-  return NextResponse.redirect(new URL('/login', request.url));
+  return NextResponse.redirect(new URL('/login?error=link', request.url));
 }

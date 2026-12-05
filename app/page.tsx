@@ -22,7 +22,7 @@ export default async function LandingPage(): Promise<React.ReactElement> {
   // OneEngine: first priced lines of each demo company (fixtures — static,
   // no DB; item codes derived from the catalogue, never literals)
   const avLine = Object.values(demoAVCatalogue.items).find((it) => it.unit_label === 'package' && it.tier_basis === 'pax');
-  const dapurLine = Object.values(demoDapurCatalogue.items).find((it) => it.unit_label === 'per_pax');
+  const dapurLine = Object.values(demoDapurCatalogue.items).find((it) => it.unit_label === 'pax');
 
   return (
     <main className="min-h-screen bg-white">
