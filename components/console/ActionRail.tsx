@@ -198,7 +198,7 @@ export function ActionRail(props: ActionRailProps): React.ReactElement {
           <h2 className="text-sm font-semibold text-amber-900">{strings.question.title}</h2>
           <p className="mt-1 text-sm text-amber-900">{props.openQuestion.question}</p>
           <div className="mt-3 space-y-2">
-            {props.openQuestion.options.map((o) => (
+            {props.openQuestion.options.filter((o) => o.id !== 'free').map((o) => (
               <button
                 key={o.id}
                 type="button"

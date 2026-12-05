@@ -244,7 +244,7 @@ describe('message formats (§7.1)', () => {
     }
   });
 
-  it('question message builds inline options with jt: callbacks ≤ 64 bytes', () => {
+  it('question message builds inline options with qa: callbacks ≤ 64 bytes', () => {
     const { text, replyMarkup } = formatQuestionMessage({
       id: '12345678-1234-1234-1234-123456789abc',
       question: 'Which size did they mean?',
@@ -256,7 +256,7 @@ describe('message formats (§7.1)', () => {
     expect(text).toBe('Which size did they mean?');
     expect(replyMarkup.inline_keyboard).toHaveLength(2);
     for (const row of replyMarkup.inline_keyboard) {
-      expect((row[0]?.callback_data ?? '').startsWith('jt:')).toBe(true);
+      expect((row[0]?.callback_data ?? '').startsWith('qa:')).toBe(true);
       expect(new TextEncoder().encode(row[0]?.callback_data ?? '').length).toBeLessThanOrEqual(64);
     }
   });

@@ -38,7 +38,7 @@ export type PipelineEvent =
   | { type: 'draft.ready'; at: string; quote_version_id?: string; version: number; can_approve: boolean }
   | { type: 'state'; at: string; state_token: string }
   | { type: 'run.error'; at: string; code: string; message: string; message_ms: string; retryable: boolean }
-  | { type: 'run.done'; at: string; timings_ms: Record<string, number> };
+  | { type: 'run.done'; at: string; timings_ms: Record<string, number>; job_id?: string };
 
 export type Emit = (event: PipelineEvent) => void | Promise<void>;
 

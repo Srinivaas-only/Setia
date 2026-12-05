@@ -9,7 +9,7 @@
  * so tests drive them with fakes — no Telegram, no live DB.
  */
 
-import { detectAudioShape, normaliseMime, MAX_AUDIO_BYTES, ACK_TEXT, TOO_LARGE_TEXT, linkInstructions } from './format';
+import { detectAudioShape, normaliseMime, MAX_AUDIO_BYTES, ACK_TEXT, TOO_LARGE_TEXT, linkInstructions, type AudioShape } from './format';
 
 export type TgUpdate = {
   update_id: number;
@@ -27,6 +27,22 @@ export type TgMessage = {
   audio?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
   document?: { file_id: string; file_size?: number; mime_type?: string; file_name?: string };
   video_note?: { file_id: string; file_size?: number };
+  forward_origin?: unknown;
+  date?: number;
+};
+
+/** Everything the heavy (after()) step needs about one note. */
+export type InboundTask = {
+  chatId: number;
+  workspaceId: string;
+  userId: string;
+  inboundId: string;
+  runId: string;
+  shape: AudioShape;
+  text: string | null;
+  forwarded: boolean;
+  replyJobId: string | null;
+  receivedAt: Date;
 };
 
 export type HandlerDeps = {
@@ -43,6 +59,10 @@ export type HandlerDeps = {
   /** after() — heavy work registered here (never awaited in the handler) */
   runAfter: (fn: () => Promise<void>) => void;
   botUsername: string;
+  /** transcribe → price → reply; runs inside runAfter */
+  process?: (task: InboundTask) => Promise<void>;
+  /** open jobs for /kerja */
+  listJobs?: (workspaceId: string) => Promise<{ title: string; status: string }[]>;
 };
 
 /** Resolve the workspace for a Telegram chat via telegram_links. */
@@ -51,20 +71,21 @@ async function resolveLink(deps: HandlerDeps, chatId: number): Promise<{ workspa
     .from('telegram_links')
     .select('workspace_id, user_id')
     .eq('chat_id', chatId)
+    .eq('active', true)
     .maybeSingle();
   return (data as { workspace_id: string; user_id: string } | null) ?? null;
 }
 
-/** Is (chat.id, reply_to) a Setia job message → route as change. */
-async function isReplyToJobMessage(deps: HandlerDeps, chatId: number, replyTo: number | undefined): Promise<boolean> {
-  if (replyTo === undefined) return false;
+/** The job behind a Setia message the owner replied to, if any. */
+async function repliedJobId(deps: HandlerDeps, chatId: number, replyTo: number | undefined): Promise<string | null> {
+  if (replyTo === undefined) return null;
   const { data } = await deps.db
     .from('telegram_outbound')
     .select('job_id')
     .eq('chat_id', chatId)
     .eq('message_id', replyTo)
     .maybeSingle();
-  return data !== null;
+  return (data as { job_id: string } | null)?.job_id ?? null;
 }
 
 /** Record a bot message about a job so a reply routes as a change (§7.1). */
@@ -104,8 +125,12 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
     return 'help';
   }
   if (msg.text === '/ulang') {
-    // next forwarded note flagged real_revoiced (handled by the pipeline adapter)
-    await deps.db.from('workspaces').update({}).eq('id', link.workspace_id);
+    // next forwarded note is flagged real_revoiced
+    const res = (await deps.db.from('telegram_links').update({ next_revoiced: true }).eq('chat_id', chatId)) as { error?: unknown };
+    if (res.error) {
+      await deps.sendMessage(chatId, 'Tak dapat set mod itu. / Could not set that mode.');
+      return 'mode_failed';
+    }
     await deps.sendMessage(chatId, 'Nota seterusnya akan ditanda sebagai re-voiced (real_revoiced). / Next note will be marked as re-voiced.');
     return 'ulang';
   }
@@ -115,6 +140,7 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
   const isText = !shape && msg.text && !msg.text.startsWith('/');
 
   if (!shape && !isText) {
+    if (!msg.text) await deps.sendMessage(chatId, 'Hantar voice note, audio atau teks. / Send a voice note, audio or text.');
     return 'ignored';
   }
 
@@ -125,11 +151,13 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
   }
 
   // route kind: reply-to a Setia job message → change
-  const asChange = await isReplyToJobMessage(deps, chatId, msg.reply_to_message?.message_id);
+  const replyJobId = await repliedJobId(deps, chatId, msg.reply_to_message?.message_id);
+  const asChange = replyJobId !== null;
 
   // rate limit tg:{telegram_user_id} 20/60s (§11.4)
   const { data: rlOk } = await deps.db.rpc('rl_hit', { p_key: `tg:${msg.from?.id ?? chatId}`, p_window_seconds: 60, p_limit: 20 });
   if (rlOk === false) {
+    await deps.sendMessage(chatId, 'Terlalu banyak nota — tunggu seminit. / Too many notes — wait a minute.');
     return 'rate_limited';
   }
 
@@ -149,26 +177,41 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
         kind: 'text',
         telegram_message_id: msg.message_id,
       };
-  const inbound = (await deps.db.from('inbound_messages').insert(inboundRow).select('id')) as { data: { id: string } | null };
-  const inboundId = (inbound.data as { id: string } | null)?.id ?? 'test-inbound';
-
-  const run = (await deps.db
-    .from('pipeline_runs')
-    .insert({ workspace_id: link.workspace_id, inbound_message_id: inboundId, kind, status: 'queued' })
-    .select('id')) as { data: { id: string } | null };
-  const runId = (run.data as { id: string } | null)?.id ?? 'test-run';
+  const inboundId = await insertId(deps, 'inbound_messages', inboundRow);
+  const runId = inboundId ? await insertId(deps, 'pipeline_runs', { workspace_id: link.workspace_id, inbound_message_id: inboundId, kind, status: 'queued' }) : null;
+  if (!inboundId || !runId) {
+    await deps.sendMessage(chatId, 'Tak dapat simpan nota — cuba lagi. / Could not save the note — try again.');
+    return 'save_failed';
+  }
 
   // ack within 3 s
   await deps.sendMessage(chatId, ACK_TEXT);
 
-  // heavy work (download via getFile, ASR, pipeline) — registered, never awaited
+  // heavy work (download, ASR, pipeline) — registered, never awaited here
+  const task: InboundTask = {
+    chatId,
+    workspaceId: link.workspace_id,
+    userId: link.user_id,
+    inboundId,
+    runId,
+    shape,
+    text: shape ? null : (msg.text ?? null),
+    forwarded: msg.forward_origin !== undefined,
+    replyJobId,
+    receivedAt: msg.date ? new Date(msg.date * 1000) : new Date(),
+  };
   deps.runAfter(async () => {
-    void runId;
-    void inboundId;
-    // B43/the pipeline adapter wires runPipeline with a telegramEmitter here
+    await deps.process?.(task);
   });
 
   return asChange ? 'change_queued' : 'new_queued';
+}
+
+/** insert + return id (supabase returns an array without .single()). */
+async function insertId(deps: HandlerDeps, table: string, row: Record<string, unknown>): Promise<string | null> {
+  const { data } = await deps.db.from(table).insert(row).select('id');
+  const first = (Array.isArray(data) ? data[0] : data) as { id?: string } | null | undefined;
+  return first?.id ?? null;
 }
 
 async function handleStart(deps: HandlerDeps, msg: TgMessage, chatId: number): Promise<string> {
@@ -187,12 +230,16 @@ async function handleStart(deps: HandlerDeps, msg: TgMessage, chatId: number): P
     await deps.sendMessage(chatId, 'Kod tidak sah atau telah luput. / Code invalid or expired.');
     return 'start_invalid';
   }
-  await deps.db.from('telegram_links').insert({
-    chat_id: chatId,
-    telegram_user_id: msg.from?.id ?? 0,
-    workspace_id: row.workspace_id,
-    user_id: row.user_id,
-  });
+  const telegramUserId = msg.from?.id ?? chatId;
+  const link = { chat_id: chatId, telegram_user_id: telegramUserId, workspace_id: row.workspace_id, user_id: row.user_id, active: true };
+  const { data: existing } = await deps.db.from('telegram_links').select('chat_id').eq('telegram_user_id', telegramUserId).maybeSingle();
+  const saved = (existing
+    ? await deps.db.from('telegram_links').update(link).eq('telegram_user_id', telegramUserId)
+    : await deps.db.from('telegram_links').insert(link).select('chat_id')) as { error?: unknown };
+  if (saved.error) {
+    await deps.sendMessage(chatId, 'Link gagal — cuba lagi. / Linking failed — try again.');
+    return 'start_failed';
+  }
   await deps.db.from('telegram_link_codes').update({ used_at: new Date().toISOString() }).eq('code', code);
   const { data: ws } = await deps.db.from('workspaces').select('name').eq('id', row.workspace_id).maybeSingle();
   await deps.sendMessage(chatId, `Linked to ${(ws as { name: string } | null)?.name ?? 'workspace'}. Forward a client voice note to start.`);
@@ -201,14 +248,17 @@ async function handleStart(deps: HandlerDeps, msg: TgMessage, chatId: number): P
 
 async function handleModeCommand(deps: HandlerDeps, chatId: number, mode: 'new'): Promise<string> {
   // next voice note forced new_job — stored on the link row (pipeline adapter reads it)
-  await deps.db.from('telegram_links').update({ next_mode: mode }).eq('chat_id', chatId);
+  const res = (await deps.db.from('telegram_links').update({ next_mode: mode }).eq('chat_id', chatId)) as { error?: unknown };
+  if (res.error) {
+    await deps.sendMessage(chatId, 'Tak dapat set mod itu. / Could not set that mode.');
+    return 'mode_failed';
+  }
   await deps.sendMessage(chatId, 'Nota seterusnya akan dibuat sebagai job baru. / Next note will start a new job.');
   return 'mode_new';
 }
 
 async function handleKerja(deps: HandlerDeps, chatId: number, workspaceId: string): Promise<string> {
-  const { data } = await deps.db.from('jobs').select('title, status').eq('workspace_id', workspaceId).maybeSingle();
-  const jobs = (data ? [data] : []) as { title: string; status: string }[];
+  const jobs = (await deps.listJobs?.(workspaceId)) ?? [];
   const text = jobs.length > 0 ? jobs.map((j) => `• ${j.title} (${j.status})`).join('\n') : 'Tiada job terbuka. / No open jobs.';
   await deps.sendMessage(chatId, text);
   return 'kerja';

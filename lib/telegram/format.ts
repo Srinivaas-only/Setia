@@ -9,6 +9,7 @@
 import { formatRM } from '@/lib/engine/money';
 import type { QuoteResult } from '@/lib/engine/types';
 import type { JobSpec } from '@/lib/domain/jobspec';
+import type { QuoteDiff } from '@/lib/engine/diff';
 
 /** Detect the audio shape of a message (voice | audio | document | video_note | null). */
 export type AudioShape =
@@ -62,7 +63,48 @@ export const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 /** Draft message format (§7.1). Callback data ≤ 64 bytes. */
 export type InlineButton = { text: string; callback_data?: string; url?: string };
 
-export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
+export type CardOptions = {
+  version?: number;
+  versionId?: string;
+  jobId?: string;
+  appUrl?: string;
+  notApplied?: string[];
+};
+
+const TELEGRAM_LIMIT = 3900;
+
+const clip = (text: string): string => (text.length > TELEGRAM_LIMIT ? `${text.slice(0, TELEGRAM_LIMIT)}\n…` : text);
+
+function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard: InlineButton[][] } {
+  const version = opts.version ?? 1;
+  const row: InlineButton[] = [];
+  if (result.can_approve) {
+    const cb = `ap:${opts.versionId ?? '00000000-0000-0000-0000-000000000000'}`;
+    if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
+    row.push({ text: `Approve v${version}`, callback_data: cb });
+  }
+  // Telegram rejects non-public button URLs
+  const base = opts.appUrl ?? 'https://example.com';
+  if (base.startsWith('https://')) {
+    row.push({ text: 'Open in console', url: `${base}/console${opts.jobId ? `/jobs/${opts.jobId}` : ''}` });
+  }
+  return { inline_keyboard: row.length ? [row] : [] };
+}
+
+/** Gaps and clashes the owner must see before approving. */
+function alertLines(result: QuoteResult): string[] {
+  const out: string[] = [];
+  for (const u of result.unpriced) out.push(`⚠ No price yet: "${u.free_text}" (${u.reason.toLowerCase().replaceAll('_', ' ')})`);
+  for (const i of result.capacity?.items ?? []) {
+    if (i.max_shortfall === 0) continue; // 'tight' is not a shortfall
+    out.push(`⚠ ${i.message}`);
+  }
+  for (const w of result.warnings) if (w.severity !== 'info') out.push(`⚠ ${w.message}`);
+  if (!result.can_approve) out.push('Fix the gaps (reply with the details) before approval.');
+  return out;
+}
+
+export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string, opts: CardOptions = {}): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
   const t = result.totals;
   const categoryTotals = new Map<string, number>();
   for (const line of result.lines) {
@@ -74,36 +116,75 @@ export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLab
 
   const clashCount = result.capacity?.items.filter((i) => i.worst_status === 'clash').length ?? 0;
   const marginBps = result.margin ? Math.round((1 - result.margin.cost_sen / Math.max(1, result.margin.revenue_sen)) * 10_000) : null;
-  const dateLabel = spec.show_dates[0] ?? '(date TBC)';
+  const dateLabel = spec.show_dates.join(', ') || '(date TBC)';
   const venue = spec.venue?.label ?? '';
 
+  const items = result.lines.map((l) => {
+    const qty = l.kind === 'item' ? ` × ${l.quantity}${l.unit_label ? ` ${l.unit_label}` : ''}${l.days && l.days > 1 ? ` × ${l.days} days` : ''}` : '';
+    return `• ${l.name}${qty} — ${formatRM(l.amount_sen)}`;
+  });
+  const alerts = alertLines(result);
+
   const text = [
-    `Draft v1 · ${spec.title}`,
-    `${dateLabel}${venue ? ` · ${venue}` : ''} · ${clientLabel}`,
+    `Draft v${opts.version ?? 1} · ${spec.title}`,
+    `${dateLabel}${venue ? ` · ${venue}` : ''}${spec.pax ? ` · ${spec.pax} pax` : ''} · ${clientLabel}`,
     categoryLines,
     `Subtotal ${formatRM(t.subtotal_sen)} · SST ${formatRM(t.tax_sen)}`,
     `Total ${formatRM(t.total_sen)} · Deposit ${(t.deposit_rate_bps / 100).toFixed(0)}% ${formatRM(t.deposit_required_sen)}`,
     `${clashCount} clashes${marginBps !== null ? ` · margin ${(marginBps / 100).toFixed(1)}%` : ''}`,
+    '',
+    ...items,
+    ...(alerts.length ? ['', ...alerts] : []),
   ].join('\n');
 
-  // callback data asserted ≤ 64 bytes
-  const approveCb = 'ap:00000000-0000-0000-0000-0000';
-  const consoleCb = 'https://example.com/console';
-  for (const cb of [approveCb]) {
-    if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
-  }
+  return { text: clip(text), replyMarkup: cardButtons(result, opts) };
+}
 
-  return {
-    text,
-    replyMarkup: {
-      inline_keyboard: [
-        [
-          { text: 'Approve v1', callback_data: approveCb },
-          { text: 'Open in console', url: consoleCb },
-        ],
-      ],
-    },
+/** Before/after card for a change order. */
+export function formatDiffMessage(
+  spec: JobSpec,
+  result: QuoteResult,
+  diff: QuoteDiff,
+  summary: string,
+  opts: CardOptions = {},
+): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
+  const money = (key: keyof QuoteDiff['totals'], label: string): string => {
+    const m = diff.totals[key];
+    const delta = m.delta === 0 ? '' : ` (${m.delta > 0 ? '+' : '−'}${formatRM(Math.abs(m.delta))})`;
+    return `${label}: ${formatRM(m.before)} → ${formatRM(m.after)}${delta}`;
   };
+  const lines = diff.lines.map((l) => {
+    if (l.change === 'added') return `➕ ${l.name} ${formatRM(l.after!.amount_sen)}`;
+    if (l.change === 'removed') return `➖ ${l.name} ${formatRM(l.before!.amount_sen)}`;
+    return `✏️ ${l.name} ${formatRM(l.before!.amount_sen)} → ${formatRM(l.after!.amount_sen)}`;
+  });
+  const gear = diff.gear.map((g) => `${g.name} ${g.before} → ${g.after}`);
+  const crew = diff.crew.map((c) => `${c.name} ${c.before_person_days} → ${c.after_person_days} person-days`);
+  const datesChanged = diff.dates.show_before.join() !== diff.dates.show_after.join();
+  const rehearsalChanged = diff.dates.rehearsal_before.join() !== diff.dates.rehearsal_after.join();
+  const alerts = alertLines(result);
+
+  const text = [
+    `Change → draft v${opts.version ?? 2} · ${spec.title}`,
+    summary,
+    '',
+    ...(datesChanged ? [`Date: ${diff.dates.show_before.join(', ') || '-'} → ${diff.dates.show_after.join(', ') || '-'}`] : []),
+    ...(rehearsalChanged ? [`Rehearsal days: ${diff.dates.rehearsal_before.length} → ${diff.dates.rehearsal_after.length}`] : []),
+    ...lines,
+    '',
+    money('subtotal_sen', 'Subtotal'),
+    money('tax_sen', 'SST'),
+    money('total_sen', 'Total'),
+    money('deposit_required_sen', 'Deposit required'),
+    `Paid so far: ${formatRM(result.totals.amount_paid_sen)}`,
+    money('balance_due_sen', 'Balance due'),
+    ...(gear.length ? ['', 'Gear:', ...gear] : []),
+    ...(crew.length ? ['', 'Crew:', ...crew] : []),
+    ...(alerts.length ? ['', ...alerts] : []),
+    ...(opts.notApplied?.length ? ['', `Not applied (please confirm): ${opts.notApplied.join('; ')}`] : []),
+  ].join('\n');
+
+  return { text: clip(text), replyMarkup: cardButtons(result, opts) };
 }
 
 /** Ack message (bilingual, < 3 s target). */
@@ -117,11 +198,10 @@ export function linkInstructions(botUsername: string): string {
   return `Saya tak kenal anda lagi. / I don't know you yet.\nAsk the owner for a 6-digit code and send /start <code> to @${botUsername}.`;
 }
 
-/** Question message with inline keyboard options. */
+/** Question message with inline keyboard options (qa:{questionId}:{optionId}). */
 export function formatQuestionMessage(question: { question: string; options: { id: string; label: string }[]; id: string }): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
-  const rows = question.options.map((o, i) => {
-    // jt:{questionId}:{idx} — question ids are uuids (36 chars); jt: + 36 + : + 1 = 41 bytes ≤ 64
-    const cb = `jt:${question.id}:${i}`;
+  const rows = question.options.map((o) => {
+    const cb = `qa:${question.id}:${o.id}`;
     if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
     return [{ text: o.label.slice(0, 60), callback_data: cb }];
   });

@@ -39,16 +39,16 @@ const BRAINT = {
 
 function LiveBrain({ streamUrl }: { streamUrl: string }): React.ReactElement {
   const { events, done, error } = useRunStream(streamUrl);
-  const draftReady = events.find((e) => e.type === 'draft.ready');
+  const jobId = events.flatMap((e) => (e.type === 'run.done' && e.job_id ? [e.job_id] : []))[0];
   return (
     <div className="space-y-3">
       <BrainView events={events} strings={BRAINT} />
-      {done && !error ? (
+      {(done && !error) || jobId ? (
         <a
-          href="/console"
+          href={jobId ? `/console/jobs/${jobId}` : '/console'}
           className="block rounded-lg bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white hover:bg-slate-800"
         >
-          {draftReady ? 'Open inbox' : 'Done'}
+          {jobId ? 'Open quote' : 'Done'}
         </a>
       ) : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}

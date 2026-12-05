@@ -1,0 +1,276 @@
+/**
+ * lib/telegram/runtime.ts — production wiring of the Telegram handlers:
+ * real database, real sends, file downloads, and the shared pipeline.
+ * Heavy work runs in Next's after() so the webhook answers fast.
+ *
+ * FR-14: every send goes to a linked owner chat; objects are always loaded
+ * scoped to that chat's workspace.
+ */
+
+import { after } from 'next/server';
+import { InputFile, type Api } from 'grammy';
+import { serverEnv } from '@/lib/env';
+import { getAdminClient } from '@/lib/db/admin';
+import { approveVersion } from '@/lib/pipeline/approve';
+import { serviceDeps } from '@/lib/pipeline/deps';
+import { answerQuestion, applyChange, startFromTranscript, startNote, type Actor, type Outcome } from '@/lib/pipeline/service';
+import { redact } from '@/lib/privacy/redact';
+import { handleCallback, type CallbackDeps } from './callbacks';
+import { formatDiffMessage, formatDraftMessage, formatQuestionMessage, linkInstructions, normaliseMime, type AudioShape } from './format';
+import { handleUpdate, recordOutbound, type HandlerDeps, type InboundTask, type TgUpdate } from './handlers';
+
+type Link = { workspaceId: string; actor: Actor };
+
+const NO_RATE_CARD =
+  'Rate card belum disediakan — import dulu di console (Rate card). / Your rate card is not set up yet — import it in the console under Rate card.';
+const BROKE = 'Ada masalah semasa proses — cuba hantar semula. / Something went wrong while processing — please send it again.';
+
+const botUsername = (): string => serverEnv().TELEGRAM_BOT_USERNAME || 'SetiaxBOT';
+
+async function actorFor(workspaceId: string, userId: string): Promise<Actor> {
+  const { data } = await getAdminClient().from('memberships').select('is_team').eq('workspace_id', workspaceId).eq('user_id', userId).maybeSingle();
+  return { userId, isTeam: Boolean((data as { is_team: boolean } | null)?.is_team) };
+}
+
+async function linkFor(chatId: number): Promise<Link | null> {
+  const { data } = await getAdminClient().from('telegram_links').select('workspace_id, user_id').eq('chat_id', chatId).eq('active', true).maybeSingle();
+  const row = data as { workspace_id: string; user_id: string } | null;
+  return row ? { workspaceId: row.workspace_id, actor: await actorFor(row.workspace_id, row.user_id) } : null;
+}
+
+function handlerDeps(api: Api): HandlerDeps {
+  return {
+    db: getAdminClient() as unknown as HandlerDeps['db'],
+    sendMessage: (chatId, text, replyMarkup) =>
+      api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup as never } : {}),
+    runAfter: (fn) => runLater(api, null, fn),
+    botUsername: botUsername(),
+    process: (task) => processNote(api, task),
+    listJobs: async (workspaceId) => {
+      const { data } = await getAdminClient()
+        .from('jobs')
+        .select('title, status')
+        .eq('workspace_id', workspaceId)
+        .not('status', 'in', '(completed,cancelled)')
+        .order('updated_at', { ascending: false })
+        .limit(10);
+      return (data ?? []) as { title: string; status: string }[];
+    },
+  };
+}
+
+/** after() with a last-resort apology so the owner is never left waiting. */
+function runLater(api: Api, chatId: number | null, fn: () => Promise<void>): void {
+  after(async () => {
+    try {
+      await fn();
+    } catch (err) {
+      console.error(JSON.stringify({ level: 'error', msg: 'telegram_background_failed', detail: (err as Error).message }));
+      if (chatId !== null) await api.sendMessage(chatId, BROKE).catch(() => {});
+    }
+  });
+}
+
+/** Send a job message and remember it, so a reply routes back to the job. */
+async function sendJobMessage(api: Api, chatId: number, workspaceId: string, jobId: string, text: string, replyMarkup?: unknown): Promise<void> {
+  const sent = await api.sendMessage(chatId, text, replyMarkup ? { reply_markup: replyMarkup as never } : {});
+  await recordOutbound(handlerDeps(api), chatId, sent.message_id, workspaceId, jobId);
+}
+
+async function deliver(api: Api, chatId: number, workspaceId: string, outcome: Outcome): Promise<void> {
+  const appUrl = serverEnv().NEXT_PUBLIC_APP_URL;
+  switch (outcome.kind) {
+    case 'draft': {
+      const opts = { version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied };
+      const card = outcome.diff
+        ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? outcome.diff.summary, opts)
+        : formatDraftMessage(outcome.spec, outcome.result, outcome.spec.client_label ?? 'Client', opts);
+      await sendJobMessage(api, chatId, workspaceId, outcome.jobId, card.text, card.replyMarkup);
+      return;
+    }
+    case 'question': {
+      const q = formatQuestionMessage(outcome.question);
+      await sendJobMessage(api, chatId, workspaceId, outcome.jobId, `❓ ${outcome.title}\n${q.text}\n\n(Tap, or reply with your answer)`, q.replyMarkup);
+      return;
+    }
+    case 'ask_target': {
+      const rows = outcome.candidates.map((c, i) => [{ text: c.title.slice(0, 60), callback_data: `jt:${outcome.runId}:${i}` }]);
+      rows.push([{ text: '➕ Job baru / New job', callback_data: `jt:${outcome.runId}:n` }]);
+      await api.sendMessage(chatId, 'Ini perubahan untuk job yang mana? / Which job is this change for?', { reply_markup: { inline_keyboard: rows } });
+      return;
+    }
+    case 'no_rate_card':
+      await api.sendMessage(chatId, `${NO_RATE_CARD}\n${appUrl}/console/ratecard`);
+      return;
+    case 'failed':
+      await api.sendMessage(chatId, `${outcome.message_ms}\n${outcome.message}`);
+  }
+}
+
+async function download(api: Api, shape: NonNullable<AudioShape>): Promise<{ bytes: Uint8Array; mime: string }> {
+  const file = await api.getFile(shape.file_id);
+  if (!file.file_path) throw new Error('telegram returned no file_path');
+  const res = await fetch(`https://api.telegram.org/file/bot${serverEnv().TELEGRAM_BOT_TOKEN}/${file.file_path}`);
+  if (!res.ok) throw new Error(`telegram file download failed (${res.status})`);
+  return { bytes: new Uint8Array(await res.arrayBuffer()), mime: normaliseMime(shape) };
+}
+
+/** One-shot /baru and /ulang flags. */
+async function takeModes(chatId: number): Promise<{ forceNew: boolean; revoiced: boolean }> {
+  const db = getAdminClient();
+  const { data } = await db.from('telegram_links').select('next_mode, next_revoiced').eq('chat_id', chatId).maybeSingle();
+  const row = data as { next_mode: string | null; next_revoiced: boolean } | null;
+  if (row && (row.next_mode || row.next_revoiced)) {
+    await db.from('telegram_links').update({ next_mode: null, next_revoiced: false }).eq('chat_id', chatId);
+  }
+  return { forceNew: row?.next_mode === 'new', revoiced: Boolean(row?.next_revoiced) };
+}
+
+/** An open question this note is answering: a reply to it, or typed text soon after. */
+async function questionBeingAnswered(task: InboundTask): Promise<string | null> {
+  const db = getAdminClient();
+  let query = db.from('questions').select('id').eq('workspace_id', task.workspaceId).eq('status', 'open');
+  if (task.replyJobId) query = query.eq('job_id', task.replyJobId);
+  else if (task.text && !task.forwarded) query = query.gte('created_at', new Date(Date.now() - 2 * 3600 * 1000).toISOString());
+  else return null;
+  const { data } = await query.order('created_at', { ascending: false }).limit(1);
+  return (data as { id: string }[] | null)?.[0]?.id ?? null;
+}
+
+export async function processNote(api: Api, task: InboundTask): Promise<void> {
+  const db = getAdminClient();
+  let status: 'done' | 'failed' = 'done';
+  try {
+    await db.from('pipeline_runs').update({ status: 'running', started_at: new Date().toISOString() }).eq('id', task.runId);
+    await api.sendChatAction(task.chatId, 'typing').catch(() => {});
+    const actor = await actorFor(task.workspaceId, task.userId);
+    const modes = await takeModes(task.chatId);
+    const deps = serviceDeps();
+    const note = task.shape ? { audio: await download(api, task.shape) } : { text: task.text ?? '' };
+    const common = {
+      workspaceId: task.workspaceId,
+      actor,
+      channel: 'telegram' as const,
+      receivedAt: task.receivedAt,
+      inboundId: task.inboundId,
+      runId: task.runId,
+      revoiced: modes.revoiced,
+    };
+
+    const questionId = modes.forceNew ? null : await questionBeingAnswered(task);
+    let outcome: Outcome;
+    if (questionId) {
+      const answer = note.audio ? (await deps.asr.transcribe(note.audio.bytes, note.audio.mime)).text : (note.text ?? '');
+      outcome = await answerQuestion(deps, { ...common, questionId, freeText: redact(answer) });
+    } else if (task.replyJobId && !modes.forceNew) {
+      outcome = await applyChange(deps, { ...common, ...note, jobId: task.replyJobId });
+    } else {
+      outcome = await startNote(deps, { ...common, ...note, mode: modes.forceNew ? 'new' : 'auto' });
+    }
+    if (outcome.kind === 'failed') status = 'failed';
+    await deliver(api, task.chatId, task.workspaceId, outcome);
+  } catch (err) {
+    status = 'failed';
+    console.error(JSON.stringify({ level: 'error', msg: 'telegram_note_failed', run_id: task.runId, detail: (err as Error).message }));
+    await api.sendMessage(task.chatId, BROKE);
+  } finally {
+    await db.from('pipeline_runs').update({ status, finished_at: new Date().toISOString() }).eq('id', task.runId);
+  }
+}
+
+function callbackDeps(api: Api, chatId: number): CallbackDeps {
+  const unlinked = async (): Promise<void> => {
+    await api.sendMessage(chatId, linkInstructions(botUsername()));
+  };
+  return {
+    answerCallbackQuery: async (id) => {
+      await api.answerCallbackQuery(id).catch(() => {});
+    },
+    sendMessage: (to, text, replyMarkup) => api.sendMessage(to, text, replyMarkup ? { reply_markup: replyMarkup as never } : {}),
+    sendDocument: (to, name, bytes) => api.sendDocument(to, new InputFile(bytes, name)),
+    runAfter: (fn) => runLater(api, chatId, fn),
+    performApproval: async (versionId) => {
+      const link = await linkFor(chatId);
+      if (!link) {
+        await unlinked();
+        return 'handled';
+      }
+      const deps = serviceDeps();
+      const result = await approveVersion(
+        { db: deps.db, llm: deps.llm },
+        { versionId, workspaceId: link.workspaceId, actor: link.actor, channel: 'telegram' },
+      );
+      if (!result.ok) {
+        await api.sendMessage(chatId, `${result.message_ms}\n${result.message}`);
+        return 'handled';
+      }
+      // 1: copy-ready reply  2: PDF  3: client link
+      await sendJobMessage(api, chatId, link.workspaceId, result.jobId, result.replyDraft || `Approved v${result.version}.`);
+      if (result.pdfBytes) {
+        const doc = await api.sendDocument(chatId, new InputFile(result.pdfBytes, `Quote-v${result.version}.pdf`), {
+          caption: `v${result.version} approved. Reply to this message with any change.`,
+        });
+        await recordOutbound(handlerDeps(api), chatId, doc.message_id, link.workspaceId, result.jobId);
+      } else {
+        await api.sendMessage(chatId, 'PDF belum siap — buka di console. / The PDF failed to render — open it in the console.');
+      }
+      if (result.publicUrl) await api.sendMessage(chatId, result.publicUrl);
+      return 'handled';
+    },
+    answerQuestion: async (questionId, optionId) => {
+      runLater(api, chatId, async () => {
+        const link = await linkFor(chatId);
+        if (!link) return unlinked();
+        const outcome = await answerQuestion(serviceDeps(), {
+          workspaceId: link.workspaceId,
+          actor: link.actor,
+          channel: 'telegram',
+          questionId,
+          optionId,
+        });
+        await deliver(api, chatId, link.workspaceId, outcome);
+      });
+      return { ok: true, handled: true };
+    },
+    chooseTarget: async (runId, choice) => {
+      runLater(api, chatId, async () => {
+        const link = await linkFor(chatId);
+        if (!link) return unlinked();
+        const db = getAdminClient();
+        const { data } = await db.from('pipeline_runs').select('result, inbound_message_id').eq('id', runId).eq('workspace_id', link.workspaceId).maybeSingle();
+        const run = data as { result: { candidates?: string[] } | null; inbound_message_id: string | null } | null;
+        const candidates = run?.result?.candidates;
+        if (!run || !candidates) {
+          await api.sendMessage(chatId, 'Sudah diproses. / Already handled.');
+          return;
+        }
+        await db.from('pipeline_runs').update({ result: { chosen: choice } }).eq('id', runId);
+        const { data: ib } = await db.from('inbound_messages').select('transcript_redacted').eq('id', run.inbound_message_id ?? '').maybeSingle();
+        const transcript = (ib as { transcript_redacted: string | null } | null)?.transcript_redacted;
+        if (!transcript) {
+          await api.sendMessage(chatId, BROKE);
+          return;
+        }
+        const common = { workspaceId: link.workspaceId, actor: link.actor, channel: 'telegram' as const, inboundId: run.inbound_message_id, runId };
+        const jobId = candidates[Number(choice)];
+        const outcome =
+          choice !== 'n' && jobId
+            ? await applyChange(serviceDeps(), { ...common, jobId, transcript })
+            : await startFromTranscript(serviceDeps(), common, transcript);
+        await deliver(api, chatId, link.workspaceId, outcome);
+      });
+    },
+    draftSubrental: async () => null,
+  };
+}
+
+/** Entry point for the webhook. */
+export async function dispatchUpdate(api: Api, update: unknown): Promise<string> {
+  const u = update as TgUpdate;
+  if (u.callback_query) {
+    const chatId = u.callback_query.message?.chat.id;
+    if (chatId === undefined) return 'no_chat';
+    return handleCallback(callbackDeps(api, chatId), u.callback_query);
+  }
+  return handleUpdate(handlerDeps(api), u);
+}

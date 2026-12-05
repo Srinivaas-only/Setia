@@ -13,6 +13,7 @@
 import { serverEnv } from '@/lib/env';
 import { secretMatches, claimUpdateId } from '@/lib/telegram/verify';
 import { getBot } from '@/lib/telegram/bot';
+import { dispatchUpdate } from '@/lib/telegram/runtime';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,11 +39,10 @@ export async function POST(request: Request): Promise<Response> {
       return new Response(null, { status: 200 }); // Telegram resend: do nothing
     }
 
-    // 3. handleUpdate — handlers do fast work and register heavy work
-    //    with after() (B42/B43 wire the handlers).
+    // 3. fast work now; ASR/LLM/PDF run in after()
     const bot = getBot();
     if (bot) {
-      await bot.handleUpdate(update as never);
+      await dispatchUpdate(bot.api, update);
     }
 
     // 4. always 200

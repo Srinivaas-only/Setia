@@ -100,7 +100,7 @@ describe('handleCallback — qa: (answer)', () => {
     expect(sends[0]!.text).toContain('draf dikemas kini');
   });
 
-  it('next question → message with jt: keyboard options', async () => {
+  it('next question → message with qa: keyboard options', async () => {
     const { deps, sends } = makeDeps();
     deps.answerQuestion = async () => ({
       ok: true,

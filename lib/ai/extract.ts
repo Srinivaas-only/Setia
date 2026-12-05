@@ -14,12 +14,15 @@ import { prematch } from './catalogue';
 import { JobSpec, type LineRequest } from '../domain/jobspec';
 import { detectLanguage } from './lang-words';
 
+/** Over-long text from the model is clipped — never a reason to lose a note. */
+const clipped = (max: number) => z.string().transform((s) => s.slice(0, max));
+
 export const ExtractionOutput = z.object({
   intent: z.enum(['new_job', 'change_request', 'unclear']),
-  title: z.string().max(60),
-  event_type: z.string().nullable(),
+  title: clipped(60),
+  event_type: clipped(40).nullable(),
   venue: z
-    .object({ label: z.string().min(1).max(80), city: z.string().max(40).nullable() })
+    .object({ label: z.string().min(1).transform((s) => s.slice(0, 80)), city: clipped(40).nullable() })
     .nullable(),
   show_dates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
   rehearsal_days: z.number().int().positive().nullable(),
@@ -28,7 +31,7 @@ export const ExtractionOutput = z.object({
   flags: z.object({ outstation: z.boolean() }).passthrough(),
   lines: z.array(
     z.object({
-      free_text: z.string().max(80),
+      free_text: clipped(80),
       item_ref: z.string().nullable(),
       quantity: z.number().int().positive().nullable(),
       size: z
@@ -148,7 +151,12 @@ export function toJobSpec(
   _transcript: string,
 ): z.infer<typeof JobSpec> {
   const codes = new Set(Object.keys(env.catalogue.items));
-  const lines: LineRequest[] = out.lines.map((line, i) => ({
+  // some models echo the whole note back as one unresolved "line" — that is not a request
+  const opening = _transcript.trim().slice(0, 60).toLowerCase();
+  const echoed = (l: ExtractionOutput['lines'][number]): boolean =>
+    l.item_ref === null && l.quantity === null && opening.length === 60 && l.free_text.toLowerCase().startsWith(opening);
+  const wanted = out.lines.some((l) => !echoed(l)) ? out.lines.filter((l) => !echoed(l)) : out.lines;
+  const lines: LineRequest[] = wanted.map((line, i) => ({
     id: `l${i + 1}`,
     item_ref: line.item_ref !== null && !codes.has(line.item_ref) ? null : line.item_ref,
     free_text: line.free_text,

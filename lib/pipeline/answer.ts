@@ -65,8 +65,8 @@ export async function applyFreeTextAnswer(
     vertical_label: ctx.vertical_label,
     catalogue: ctx.catalogue,
     job: spec,
-    message_date: new Date().toISOString().slice(0, 10),
-    message_weekday: 'Friday',
+    message_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date()),
+    message_weekday: new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long' }).format(new Date()),
   }, provider);
   if (!res.ok) return null;
   const { spec: next } = applyOps(spec, res.ops, ctx.catalogue, ctx.rules);

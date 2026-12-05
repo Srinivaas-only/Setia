@@ -1,9 +1,8 @@
 /**
  * lib/telegram/bot.ts — grammY Bot instance (no polling) per TECH §7.1/B41.
- * botInfo is supplied from env to skip getMe on cold starts; handlers live
- * in lib/telegram/handlers.ts (B42). We do NOT use webhookCallback, so
- * grammY's 10 s timeout never applies — the route returns 200 fast and
- * heavy work runs in after().
+ * Only `bot.api` is used (no getMe / init needed on cold starts); updates are
+ * routed by lib/telegram/runtime.ts. The webhook returns 200 fast and heavy
+ * work runs in after().
  */
 
 import { Bot } from 'grammy';

@@ -22,7 +22,7 @@ import type { JobSpec } from '../domain/jobspec';
 
 const RawOp = z.object({
   op: z.string(),
-  evidence: z.string().max(120).default(''),
+  evidence: z.string().default('').transform((s) => s.slice(0, 120)),
   confidence: z.number().min(0).max(1).default(1),
   target: z.record(z.string(), z.unknown()).optional(),
   set: z.record(z.string(), z.unknown()).optional(),
@@ -40,8 +40,8 @@ const RawOp = z.object({
 export const ChangeOutput = z.object({
   ops: z.array(RawOp),
   ambiguities: z.array(z.object({ field: z.string(), reason: z.string() })).default([]),
-  summary_en: z.string().max(120),
-  summary_ms: z.string().max(120),
+  summary_en: z.string().transform((s) => s.slice(0, 120)),
+  summary_ms: z.string().transform((s) => s.slice(0, 120)),
 });
 export type ChangeOutput = z.infer<typeof ChangeOutput>;
 

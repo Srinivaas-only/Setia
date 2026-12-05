@@ -48,7 +48,7 @@ export function useRunStream(streamUrl: string | null, lastEventId = 0): RunStre
             try {
               const parsed = JSON.parse(ev.data) as PipelineEvent;
               setEvents((prev) => [...prev, parsed]);
-              if (parsed.type === 'run.done' || parsed.type === 'run.error') setDone(true);
+              if (parsed.type === 'run.done') setDone(true);
             } catch {
               // malformed frame — ignore, the order validator owns semantics
             }

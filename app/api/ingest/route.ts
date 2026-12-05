@@ -55,12 +55,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     let normMime: string | null = null;
+    let audioBytes: Uint8Array | null = null;
     if (body.audio) {
       // size + magic bytes (TECH §11.1)
       if (body.audio.size > MAX_AUDIO_BYTES) {
         return errorResponse(413, 'AUDIO_TOO_LARGE', 'Audio too large (4 MB limit through this route).', 'Audio terlalu besar (had 4 MB).');
       }
       const buf = new Uint8Array(await body.audio.arrayBuffer());
+      audioBytes = buf;
       const detected = detectAudioMime(buf);
       const declared = body.audio.type || detected || '';
       // normalise .opus documents to audio/ogg (§6.1)
@@ -110,6 +112,16 @@ export async function POST(request: Request): Promise<NextResponse> {
       .single();
     if (inboundErr || !inbound) {
       return errorResponse(500, 'INTERNAL', 'Could not save the note.', 'Tidak dapat simpan nota.');
+    }
+
+    // raw audio waits in the private temp bucket until the run transcribes it
+    if (audioBytes) {
+      const path = `${body.workspace_id}/${inbound.id}`;
+      const up = await db.storage.from('audio-temp').upload(path, audioBytes, { contentType: normMime ?? 'audio/ogg' });
+      const saved = up.error ? up : await db.from('inbound_messages').update({ audio_path: path }).eq('id', inbound.id);
+      if (saved.error) {
+        return errorResponse(500, 'INTERNAL', 'Could not save the audio.', 'Tidak dapat simpan audio.');
+      }
     }
 
     // pipeline_runs row (queued; the stream route claims it)

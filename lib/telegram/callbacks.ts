@@ -5,7 +5,7 @@
  *   ap:{quoteVersionId}     approve
  *   qa:{questionId}:{optionId} answer
  *   sr:{jobId}              draft sub-rental request
- *   jt:{questionId}:{optionIdx} choose job target
+ *   jt:{runId}:{idx|n}   choose which job a change note belongs to
  *   pdf:{quoteVersionId}    resend PDF
  *
  * answerCallbackQuery FIRST (clients show a spinner until then). Approval
@@ -19,10 +19,13 @@ export type CallbackDeps = {
   sendMessage: (chatId: number, text: string, replyMarkup?: unknown) => Promise<{ message_id: number }>;
   sendDocument: (chatId: number, fileName: string, bytes: Uint8Array) => Promise<{ message_id: number }>;
   runAfter: (fn: () => Promise<void>) => void;
-  /** performApproval: shared with the console approve route (7.6 flow) */
-  performApproval: (quoteVersionId: string) => Promise<{ replyDraft: string; pdfBytes: Uint8Array | null; publicUrl: string | null } | null>;
+  /** performApproval: shared with the console approve route (7.6 flow).
+   * 'handled' = the dependency already sent its own messages. */
+  performApproval: (quoteVersionId: string, chatId: number) => Promise<{ replyDraft: string; pdfBytes: Uint8Array | null; publicUrl: string | null } | 'handled' | null>;
   /** answerQuestion: shared with /api/jobs/[id]/answer */
-  answerQuestion: (questionId: string, optionId: string) => Promise<{ ok: boolean; nextQuestion?: { question: string; options: { id: string; label: string }[] } | null }>;
+  answerQuestion: (questionId: string, optionId: string, chatId: number) => Promise<{ ok: boolean; handled?: boolean; nextQuestion?: { id?: string; question: string; options: { id: string; label: string }[] } | null }>;
+  /** continue a note after the owner picked which job it belongs to */
+  chooseTarget?: (runId: string, choice: string, chatId: number) => Promise<void>;
   /** draftSubrental: shared with /api/jobs/[id]/subrental */
   draftSubrental: (jobId: string) => Promise<string | null>;
 };
@@ -49,7 +52,8 @@ export async function handleCallback(deps: CallbackDeps, query: { id: string; da
       assertCallbackData(query.data);
       // approval (PDF render) runs in after(); sends the 3 messages when done
       deps.runAfter(async () => {
-        const result = await deps.performApproval(versionId);
+        const result = await deps.performApproval(versionId, chatId);
+        if (result === 'handled') return;
         if (!result) {
           await deps.sendMessage(chatId, 'Approve gagal — semak console. / Approval failed — check the console.');
           return;
@@ -71,7 +75,8 @@ export async function handleCallback(deps: CallbackDeps, query: { id: string; da
       const [questionId, optionId] = rest;
       assertCallbackData(query.data);
       if (!questionId || !optionId) return 'bad_data';
-      const result = await deps.answerQuestion(questionId, optionId);
+      const result = await deps.answerQuestion(questionId, optionId, chatId);
+      if (result.handled) return 'answered';
       if (!result.ok) {
         await deps.sendMessage(chatId, 'Jawapan gagal diproses. / Answer failed.');
         return 'answer_failed';
@@ -79,7 +84,8 @@ export async function handleCallback(deps: CallbackDeps, query: { id: string; da
       if (result.nextQuestion) {
         // next question with inline keyboard
         const rows = result.nextQuestion.options.map((o, i) => {
-          const cb = `jt:${questionId}:${i}`;
+          const cb = `qa:${result.nextQuestion?.id ?? questionId}:${o.id}`;
+          void i;
           assertCallbackData(cb);
           return [{ text: o.label.slice(0, 60), callback_data: cb }];
         });
@@ -101,16 +107,19 @@ export async function handleCallback(deps: CallbackDeps, query: { id: string; da
       return 'subrental_drafted';
     }
     case 'jt': {
-      // job-target choice: {questionId}:{optionIdx}
+      // job-target choice: {runId}:{idx|n}
       assertCallbackData(query.data);
+      const [runId, choice] = rest;
       await deps.sendMessage(chatId, 'Job dipilih — proses diteruskan. / Job selected — continuing.');
+      if (runId && choice) await deps.chooseTarget?.(runId, choice, chatId);
       return 'job_target_chosen';
     }
     case 'pdf': {
       const versionId = rest[0] ?? '';
       assertCallbackData(query.data);
       deps.runAfter(async () => {
-        const result = await deps.performApproval(versionId);
+        const result = await deps.performApproval(versionId, chatId);
+        if (result === 'handled') return;
         if (result?.pdfBytes) {
           await deps.sendDocument(chatId, 'Quote.pdf', result.pdfBytes);
         } else {

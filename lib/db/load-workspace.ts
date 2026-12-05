@@ -87,6 +87,7 @@ export type AllocationRow = {
 
 export type WorkspaceData = {
   workspace: WorkspaceRow;
+  rateCardId: string | null;
   catalogue: Catalogue;
   rules: RuleSet;
   inventory: InventoryRow[];
@@ -204,7 +205,11 @@ export function rowsToRules(rows: RuleRow[]): RuleSet {
 // ---------------------------------------------------------------------------
 // DB loader (admin client — call only after assertMember / verified token)
 
-export async function loadWorkspace(slug: string, client?: SupabaseClient): Promise<WorkspaceData | null> {
+export async function loadWorkspace(
+  slug: string,
+  client?: SupabaseClient,
+  opts?: { excludeJobId?: string },
+): Promise<WorkspaceData | null> {
   const db = client ?? getAdminClient();
 
   const { data: ws, error: wsErr } = await db.from('workspaces').select('*').eq('slug', slug).maybeSingle();
@@ -219,27 +224,32 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
     .eq('is_active', true)
     .maybeSingle();
   if (rcErr || !rc) {
-    return { workspace, catalogue: rowsToCatalogue(workspace, [], [], []), rules: rowsToRules([]), inventory: [], allocations: [] };
+    return { workspace, rateCardId: null, catalogue: rowsToCatalogue(workspace, [], [], []), rules: rowsToRules([]), inventory: [], allocations: [] };
   }
   const rateCardId = (rc as { id: string }).id;
 
   const { data: items, error: itemsErr } = await db
     .from('rate_items')
-    .select('code, name, category, unit_type, unit_label, rate_sen, cost_sen, tier_basis, aliases, is_package, presets, companions, rehearsal_applicable, ot_eligible, sort_order')
+    .select('id, code, name, category, unit_type, unit_label, rate_sen, cost_sen, tier_basis, aliases, is_package, presets, companions, rehearsal_applicable, ot_eligible, sort_order')
     .eq('workspace_id', workspace.id)
     .eq('rate_card_id', rateCardId)
     .eq('active', true)
     .order('sort_order');
   if (itemsErr) throw new Error(`rate_items load failed: ${itemsErr.message}`);
 
-  const { data: tiers, error: tiersErr } = await db
-    .from('rate_item_tiers')
-    .select('rate_item_id, tier_label, min_value, max_value, rate_sen, cost_sen')
-    .eq('workspace_id', workspace.id)
-    .in('rate_item_id', items.map((i) => (i as { id?: string }).id ?? ''));
-  void tiersErr;
-  const codeById = new Map(items.map((i) => [(i as { id?: string }).id ?? '', (i as { code: string }).code]));
-  const tierRows: TierRow[] = (tiers ?? []).map((t) => ({
+  const itemRows = (items ?? []) as unknown as (RateItemRow & { id: string })[];
+  const codeById = new Map(itemRows.map((i) => [i.id, i.code]));
+  let tiers: unknown[] = [];
+  if (itemRows.length > 0) {
+    const { data, error: tiersErr } = await db
+      .from('rate_item_tiers')
+      .select('rate_item_id, tier_label, min_value, max_value, rate_sen, cost_sen')
+      .eq('workspace_id', workspace.id)
+      .in('rate_item_id', itemRows.map((i) => i.id));
+    if (tiersErr) throw new Error(`rate_item_tiers load failed: ${tiersErr.message}`);
+    tiers = data ?? [];
+  }
+  const tierRows: TierRow[] = tiers.map((t) => ({
     rate_item_code: codeById.get((t as { rate_item_id: string }).rate_item_id) ?? '',
     tier_label: (t as { tier_label: string }).tier_label,
     min_value: (t as { min_value: number }).min_value,
@@ -250,7 +260,7 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
 
   const { data: invRows, error: invErr } = await db
     .from('inventory_items')
-    .select('code, name, unit_label, quantity_owned, subrent_cost_sen, subrent_label, tight_threshold_bps')
+    .select('id, code, name, unit_label, quantity_owned, subrent_cost_sen, subrent_label, tight_threshold_bps')
     .eq('workspace_id', workspace.id)
     .eq('active', true);
   if (invErr) throw new Error(`inventory_items load failed: ${invErr.message}`);
@@ -268,16 +278,13 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
     .from('rate_item_inventory')
     .select('rate_item_id, inventory_item_id, basis, qty_per')
     .eq('workspace_id', workspace.id);
-  void linkErr;
-  const invIdByCode = new Map(inventory.map((i) => [i.code, (i as unknown as { id?: string }).id ?? '']));
-  void invIdByCode;
-  const itemCodeById = codeById;
+  if (linkErr) throw new Error(`rate_item_inventory load failed: ${linkErr.message}`);
+  const invCodeById = new Map((invRows ?? []).map((r) => [(r as { id: string }).id, (r as { code: string }).code]));
   const links: InventoryLinkRow[] = [];
   for (const lr of linkRows ?? []) {
     const l = lr as { rate_item_id: string; inventory_item_id: string; basis: 'quantity' | 'pax' | 'fixed'; qty_per: number };
-    const itemCode = itemCodeById.get(l.rate_item_id);
-    // inventory id → code via a second map
-    const invCode = inventory.find((i) => (i as unknown as { id?: string }).id === l.inventory_item_id)?.code;
+    const itemCode = codeById.get(l.rate_item_id);
+    const invCode = invCodeById.get(l.inventory_item_id);
     if (itemCode && invCode) links.push({ rate_item_code: itemCode, inventory_code: invCode, basis: l.basis, qty_per: l.qty_per });
   }
 
@@ -293,7 +300,7 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
   // bookings + allocations (external + job-linked, non-released)
   const { data: bookingRows, error: bookErr } = await db
     .from('bookings')
-    .select('id, label, start_date, end_date, status')
+    .select('id, job_id, label, start_date, end_date, status')
     .eq('workspace_id', workspace.id)
     .neq('status', 'released');
   if (bookErr) throw new Error(`bookings load failed: ${bookErr.message}`);
@@ -302,12 +309,17 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
     .select('booking_id, inventory_item_id, quantity, start_date, end_date')
     .eq('workspace_id', workspace.id);
   if (allocErr) throw new Error(`allocations load failed: ${allocErr.message}`);
-  const bookingById = new Map((bookingRows ?? []).map((b) => [(b as { id: string }).id, b as { id: string; label: string; status: 'tentative' | 'confirmed' }]));
+  const bookingById = new Map(
+    (bookingRows ?? [])
+      .map((b) => b as { id: string; job_id: string | null; label: string; status: 'tentative' | 'confirmed' })
+      .filter((b) => !opts?.excludeJobId || b.job_id !== opts.excludeJobId)
+      .map((b) => [b.id, b]),
+  );
   const allocations: AllocationRow[] = [];
   for (const ar of allocRows ?? []) {
     const a = ar as { booking_id: string; inventory_item_id: string; quantity: number; start_date: string; end_date: string };
     const booking = bookingById.get(a.booking_id);
-    const invCode = inventory.find((i) => (i as unknown as { id?: string }).id === a.inventory_item_id)?.code;
+    const invCode = invCodeById.get(a.inventory_item_id);
     if (booking && invCode) {
       allocations.push({
         inventory_code: invCode,
@@ -322,7 +334,8 @@ export async function loadWorkspace(slug: string, client?: SupabaseClient): Prom
 
   return {
     workspace,
-    catalogue: rowsToCatalogue(workspace, items as unknown as RateItemRow[], tierRows, links),
+    rateCardId,
+    catalogue: rowsToCatalogue(workspace, itemRows, tierRows, links),
     rules,
     inventory,
     allocations,

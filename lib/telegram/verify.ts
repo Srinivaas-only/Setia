@@ -31,13 +31,12 @@ export async function claimUpdateId(updateId: number): Promise<boolean> {
   const db = getAdminClient();
   const { data, error } = await db
     .from('telegram_updates')
-    .insert({ update_id: updateId })
-    .select('update_id')
-    .maybeSingle();
+    .upsert({ update_id: updateId }, { onConflict: 'update_id', ignoreDuplicates: true })
+    .select('update_id');
   if (error) {
     // connection problems: treat as new (Telegram retries are idempotent
     // through the pipeline's own run creation)
     return true;
   }
-  return data !== null;
+  return (data ?? []).length > 0;
 }
