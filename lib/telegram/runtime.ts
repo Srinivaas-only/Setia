@@ -17,7 +17,7 @@ import { availabilityReport, moneyReport, outReport, parseDay, paymentPlan, plan
 import { answerQuestion, applyChange, startFromTranscript, startNote, type Actor, type Outcome } from '@/lib/pipeline/service';
 import { redact } from '@/lib/privacy/redact';
 import { handleCallback, type CallbackDeps } from './callbacks';
-import { handleMenuCallback, handleMenuMessage, isMenuCallback, showHelp, type MenuContext } from './menu';
+import { handleMenuCallback, handleMenuMessage, isMenuCallback, showHelp, showPulse, type MenuContext } from './menu';
 import { formatDiffMessage, formatDraftMessage, formatQuestionMessage, linkInstructions, normaliseMime, type AudioShape } from './format';
 import { handleUpdate, recordOutbound, type HandlerDeps, type InboundTask, type TgUpdate } from './handlers';
 
@@ -108,7 +108,12 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
       const config = await workspaceConfig(getAdminClient(), workspaceId);
       const t = outcome.result.totals;
       const plan = planLines(paymentPlan(t.total_sen, t.deposit_required_sen, config.payment_schedule));
-      const opts = { version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan };
+      const codes = outcome.result.lines.flatMap((l) => (l.item_code ? [l.item_code] : []));
+      const { data: links } = codes.length
+        ? await getAdminClient().from('rate_item_inventory').select('inventory_items!inner(code), rate_items!inner(code)').eq('workspace_id', workspaceId).eq('basis', 'quantity').eq('qty_per', 1).in('rate_items.code', codes)
+        : { data: [] };
+      const trimmable = ((links ?? []) as unknown as { inventory_items: { code: string } }[]).map((l) => l.inventory_items.code);
+      const opts = { trimmable, version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan, undo: Boolean(outcome.diff) && outcome.version > 1 };
       const card = outcome.diff
         ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? outcome.diff.summary, opts)
         : formatDraftMessage(outcome.spec, outcome.result, outcome.spec.client_label ?? 'Client', opts);
@@ -172,7 +177,19 @@ export async function processNote(api: Api, task: InboundTask): Promise<void> {
     await api.sendChatAction(task.chatId, 'typing').catch(() => {});
     const actor = await actorFor(task.workspaceId, task.userId);
     const modes = await takeModes(task.chatId);
-    const deps = serviceDeps();
+    // the ack message becomes a live progress line, then disappears
+    const progress = async (text: string): Promise<void> => {
+      if (task.ackMessageId) await api.editMessageText(task.chatId, task.ackMessageId, text).catch(() => {});
+    };
+    const { data: wsRow } = await db.from('workspaces').select('name').eq('id', task.workspaceId).maybeSingle();
+    const company = (wsRow as { name: string } | null)?.name ?? 'your';
+    let priced = false;
+    const deps = serviceDeps(async (e) => {
+      if (!priced && (e.type === 'asr.done' || e.type === 'extract.chip')) {
+        priced = true;
+        await progress(`📋 Pricing against the ${company} rate card and checking gear…`);
+      }
+    });
     const note = task.shape ? { audio: await download(api, task.shape) } : { text: task.text ?? '' };
     const common = {
       workspaceId: task.workspaceId,
@@ -196,6 +213,7 @@ export async function processNote(api: Api, task: InboundTask): Promise<void> {
     }
     if (outcome.kind === 'failed') status = 'failed';
     await deliver(api, task.chatId, task.workspaceId, outcome);
+    if (task.ackMessageId) await api.deleteMessage(task.chatId, task.ackMessageId).catch(() => {});
   } catch (err) {
     status = 'failed';
     console.error(JSON.stringify({ level: 'error', msg: 'telegram_note_failed', run_id: task.runId, detail: (err as Error).message }));
@@ -301,6 +319,7 @@ function menuContext(api: Api, chatId: number, link: Link): MenuContext {
     workspaceId: link.workspaceId,
     actor: link.actor,
     sendJob: (jobId, text, replyMarkup) => sendJobMessage(api, chatId, link.workspaceId, jobId, text, replyMarkup),
+    deliver: (outcome) => deliver(api, chatId, link.workspaceId, outcome),
   };
 }
 
@@ -327,14 +346,17 @@ export async function dispatchUpdate(api: Api, update: unknown): Promise<string>
   if (msg?.text) {
     const link = await linkFor(msg.chat.id);
     // "/start 123456" is linking, handled below; everything else may be a menu tap
-    if (link && !/^\/start\s+\d/.test(msg.text) && (await handleMenuMessage(menuContext(api, msg.chat.id, link), msg.text, msg.reply_to_message?.text))) {
+    if (link && !/^\/start\s+\d/.test(msg.text) && (await handleMenuMessage(menuContext(api, msg.chat.id, link), msg.text, msg.reply_to_message?.text, msg.forward_origin !== undefined))) {
       return 'menu';
     }
   }
   const outcome = await handleUpdate(handlerDeps(api), u);
   if (outcome === 'linked' && msg) {
     const link = await linkFor(msg.chat.id);
-    if (link) await showHelp(menuContext(api, msg.chat.id, link));
+    if (link) {
+      await showHelp(menuContext(api, msg.chat.id, link));
+      await showPulse(menuContext(api, msg.chat.id, link));
+    }
   }
   return outcome;
 }

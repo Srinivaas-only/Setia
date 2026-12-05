@@ -270,6 +270,18 @@ export const SUPPLIERS: [string, string][] = [
   ['Maju Logistik', 'transport'], ['Roda Pantas Lorry', 'transport'], ['Hantar Cepat Haulage', 'transport'],
 ];
 
+/** Invented contact people and notes (no phone numbers: these are not real businesses). */
+export const SUPPLIER_NOTES: Record<string, { contact: string; note: string }> = {
+  [LIGHTWAVE]: { contact: 'ask for Daus (ops)', note: 'Same warehouse — check here first, can deliver same day.' },
+  'Gemilang Audio Hire': { contact: 'ask for Mr Lim', note: 'Carries dV-DOSC and point source. Needs 2 days notice.' },
+  'Frekuensi Wireless': { contact: 'ask for Aina', note: 'Wireless mics and IEM. Licensed frequencies.' },
+  'Sinar Pentas Lighting': { contact: 'ask for Raj', note: 'Follow-spots and blinders. Weekend crew available.' },
+  'Piksel Visual Rental': { contact: 'ask for Kelvin', note: 'LED P2.9 and outdoor P4.8. Quote per sqm per day.' },
+  'Rangka Jaya Structures': { contact: 'ask for Azlan', note: 'Truss, roof and decks. Rigging certificate on request.' },
+  'Efek Ajaib SFX': { contact: 'ask for Siva', note: 'CO2, cold spark, confetti. Venue approval letter needed.' },
+  'Maju Logistik': { contact: 'ask for Pak Din', note: '3-ton and 5-ton lorries, book 24 hours ahead.' },
+};
+
 /** [name, specialty, seniority] — invented people. */
 export const STAFF: [string, string, string][] = [
   ['Manager A', 'operations', 'manager'], ['Manager B', 'audio', 'manager'], ['Manager C', 'lighting', 'manager'], ['Manager D', 'accounts and bookings', 'manager'],
@@ -337,7 +349,7 @@ export const CONFIG = {
     { label: 'After event (5-7 days)', bps: 2000 },
   ],
   lock_date_on: 'deposit',
-  suppliers: SUPPLIERS.map(([name, category]) => ({ name, category })),
+  suppliers: SUPPLIERS.map(([name, category]) => ({ name, category, ...(SUPPLIER_NOTES[name] ?? {}) })),
 };
 
 export const TONE = {

@@ -71,6 +71,10 @@ export type CardOptions = {
   notApplied?: string[];
   /** instalment lines, e.g. 50/30/20 */
   plan?: string[];
+  /** diff cards: offer to undo the change */
+  undo?: boolean;
+  /** stock codes a single quote line uses one-for-one, so the line can be trimmed */
+  trimmable?: string[];
 };
 
 const TELEGRAM_LIMIT = 3900;
@@ -91,7 +95,20 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
     row.push({ text: 'Open in console', url: `${base}/console${opts.jobId ? `/jobs/${opts.jobId}` : ''}` });
   }
   const rows = row.length ? [row] : [];
-  if (opts.jobId) rows.push([{ text: '✏️ Change something', callback_data: `ch:${opts.jobId}` }]);
+  if (opts.jobId) {
+    // one tap per gear shortage: quote only what is free, or find someone to lend it
+    const short = (result.capacity?.items ?? []).filter((i) => i.max_shortfall > 0);
+    for (const i of short.filter((x) => opts.trimmable?.includes(x.inventory_code)).slice(0, 2)) {
+      const worst = result.capacity!.rows.filter((r) => r.inventory_code === i.inventory_code).sort((a, b) => b.shortfall - a.shortfall)[0]!;
+      const free = Math.max(0, worst.needed - worst.shortfall);
+      const cb = `rq:${opts.jobId}:${i.inventory_code}`;
+      if (new TextEncoder().encode(cb).length <= 64) rows.push([{ text: `📉 Quote only ${free} ${i.name}`.slice(0, 60), callback_data: cb }]);
+    }
+    if (short.length) rows.push([{ text: '📞 Find sub-rent', callback_data: 'm:supall' }]);
+    const tail: InlineButton[] = [{ text: '✏️ Change something', callback_data: `ch:${opts.jobId}` }];
+    if (opts.undo && opts.versionId) tail.push({ text: '↩️ Undo this change', callback_data: `rv:${opts.versionId}` });
+    rows.push(tail);
+  }
   return { inline_keyboard: rows };
 }
 
@@ -200,14 +217,19 @@ export function formatDiffMessage(
 }
 
 /** Ack message (bilingual, < 3 s target). */
-export const ACK_TEXT = 'Diterima — sedang proses… / Received, processing…';
+export const ACK_TEXT = '📋 Diterima — reading the request…';
+export const ACK_VOICE = '🎧 Diterima — listening to the voice note…';
 
 /** Too-large message. */
 export const TOO_LARGE_TEXT = 'Fail terlalu besar (had 20 MB). Boleh hantar yang lebih pendek? / File too large (20 MB limit).';
 
 /** Unknown-user linking instructions. */
 export function linkInstructions(botUsername: string): string {
-  return `Saya tak kenal anda lagi. / I don't know you yet.\nAsk the owner for a 6-digit code and send /start <code> to @${botUsername}.`;
+  return [
+    'Hi! I’m Setia — a back-office secretary for event businesses. Forward me a client’s voice note and I’ll turn it into a priced quote using your own rate card.',
+    '',
+    `To connect your company, ask your Setia admin for a 6-digit code, then send: /start 123456 to @${botUsername}`,
+  ].join('\n');
 }
 
 /** Question message with inline keyboard options (qa:{questionId}:{optionId}). */

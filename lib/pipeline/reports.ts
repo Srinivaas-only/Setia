@@ -13,7 +13,7 @@ import { applyBps, formatRM, parseRMInput } from '@/lib/engine/money';
 
 export type PaymentStage = { label: string; bps: number };
 
-type WsConfig = { payment_schedule?: PaymentStage[]; lock_date_on?: string; suppliers?: { name: string; category: string }[] };
+type WsConfig = { payment_schedule?: PaymentStage[]; lock_date_on?: string; suppliers?: { name: string; category: string; contact?: string; note?: string }[] };
 
 function rows<T>(res: { data: unknown; error: { message: string } | null }, what: string): T[] {
   if (res.error) throw new Error(`${what}: ${res.error.message}`);
@@ -165,7 +165,13 @@ export async function moneyReport(db: SupabaseClient, workspaceId: string, today
     const inWeek = jobs.filter((j) => j.event_start! >= a && j.event_start! < b && j.status !== 'sent');
     return { a, sure: inWeek.filter((j) => j.approved_version_id), maybe: inWeek.filter((j) => !j.approved_version_id) };
   });
+  const cash = await cashflow(db, workspaceId, today);
   return [
+    '💵 Cashflow',
+    `Collected so far: ${formatRM(cash.collected)}`,
+    `Still owed on approved jobs: ${formatRM(cash.owed)} (${cash.owedJobs} job${cash.owedJobs === 1 ? '' : 's'})`,
+    `Quotes not yet approved: ${formatRM(cash.pipeline)} (${cash.pipelineJobs})`,
+    '',
     `Last 7 days: ${formatRM(sum(past))} across ${past.length} event(s)`,
     `Still to collect from those: ${formatRM(owed)}`,
     '',
@@ -177,6 +183,39 @@ export async function moneyReport(db: SupabaseClient, workspaceId: string, today
   ].join('\n');
 }
 
+/** Money in, money owed and quotes waiting, across live (non-cancelled) jobs. */
+export async function cashflow(db: SupabaseClient, workspaceId: string, today: string) {
+  const jobs = rows<JobMoney>(
+    await db.from('jobs').select('id, status, event_start, event_end, approved_version_id, current_version_id').eq('workspace_id', workspaceId).not('status', 'in', '(cancelled)'),
+    'jobs',
+  );
+  const ids = [...new Set(jobs.flatMap((j) => [j.approved_version_id, j.current_version_id]).filter((v): v is string => v !== null))];
+  const totals = new Map<string, number>();
+  for (let i = 0; i < ids.length; i += 200) {
+    for (const v of rows<{ id: string; total_sen: number }>(await db.from('quote_versions').select('id, total_sen').in('id', ids.slice(i, i + 200)), 'versions')) totals.set(v.id, Number(v.total_sen));
+  }
+  const paid = rows<{ job_id: string; amount_sen: number }>(await db.from('payments').select('job_id, amount_sen').eq('workspace_id', workspaceId), 'payments');
+  const live = new Set(jobs.map((j) => j.id));
+  const paidFor = new Map<string, number>();
+  for (const p of paid) if (live.has(p.job_id)) paidFor.set(p.job_id, (paidFor.get(p.job_id) ?? 0) + Number(p.amount_sen));
+  let collected = 0, owed = 0, owedJobs = 0, pipeline = 0, pipelineJobs = 0;
+  for (const j of jobs) {
+    const got = paidFor.get(j.id) ?? 0;
+    collected += got;
+    if (j.approved_version_id && j.status !== 'sent') {
+      const left = (totals.get(j.approved_version_id) ?? 0) - got;
+      if (left > 0) {
+        owed += left;
+        owedJobs += 1;
+      }
+    } else if (!j.approved_version_id && j.current_version_id && (j.event_start ?? today) >= today) {
+      pipeline += totals.get(j.current_version_id) ?? 0;
+      pipelineJobs += 1;
+    }
+  }
+  return { collected, owed, owedJobs, pipeline, pipelineJobs };
+}
+
 export async function supplierReport(db: SupabaseClient, workspaceId: string, category: string): Promise<string> {
   const list = (await workspaceConfig(db, workspaceId)).suppliers ?? [];
   if (list.length === 0) return 'No supplier list yet.';
@@ -184,7 +223,7 @@ export async function supplierReport(db: SupabaseClient, workspaceId: string, ca
   const categories = [...new Set(list.map((s) => s.category))];
   const hits = list.filter((s) => s.category.toLowerCase().startsWith(wanted));
   if (!wanted || hits.length === 0) return `Which category? /supplier ${categories.join(' | ')}`;
-  return [`Suppliers — ${hits[0]!.category} (call in this order)`, ...hits.map((s, i) => `${i + 1}. ${s.name}`)].join('\n');
+  return [`Suppliers — ${hits[0]!.category} (call in this order)`, ...hits.map((s, i) => `${i + 1}. ${s.name}${s.contact ? ` — ${s.contact}` : ''}${s.note ? `\n   ${s.note}` : ''}`)].join('\n');
 }
 
 // ---------------------------------------------------------------- payments
@@ -243,7 +282,12 @@ export async function recordPayment(
     const up = await db.from('bookings').update({ status: 'confirmed' }).eq('job_id', input.jobId).eq('status', 'tentative').select('id');
     if (up.error) throw new Error(`booking confirm: ${up.error.message}`);
     if ((up.data ?? []).length > 0) lock = '\n🔒 Deposit in — date locked and gear confirmed.';
-  } else lock = `\nDate not locked yet: ${formatRM(deposit - after)} short of the deposit.`;
+  } else {
+    const { data: held } = await db.from('bookings').select('id').eq('job_id', input.jobId).eq('status', 'confirmed').limit(1);
+    lock = (held ?? []).length
+      ? `\nDate already locked. Deposit top-up still due: ${formatRM(deposit - after)}.`
+      : `\nDate not locked yet: ${formatRM(deposit - after)} short of the deposit.`;
+  }
   await logEvent(db, { workspaceId: input.workspaceId, type: 'payment.recorded', source: input.source, actorId: input.userId, jobId: input.jobId, payload: { amount_sen: amount } });
   return `Recorded ${formatRM(amount)} for ${job.title}.\nReceived ${formatRM(after)} of ${formatRM(total)} · balance ${formatRM(total - after)}${lock}`;
 }

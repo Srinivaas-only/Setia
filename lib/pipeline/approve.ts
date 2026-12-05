@@ -237,7 +237,9 @@ export async function approveVersion(
   let dateOnHold = false;
   if (config.lock_date_on === 'deposit') {
     const paid = (await paymentsFor(db, version.job_id)).reduce((n, p) => n + p, 0);
-    dateOnHold = paid < t.deposit_required_sen;
+    // once a deposit has locked the date, a later change order never unlocks it
+    const { data: locked } = await db.from('bookings').select('id').eq('job_id', version.job_id).eq('status', 'confirmed').limit(1);
+    dateOnHold = paid < t.deposit_required_sen && (locked ?? []).length === 0;
   }
   await reserveCapacity(db, input, version, spec, source, dateOnHold ? 'tentative' : 'confirmed');
 

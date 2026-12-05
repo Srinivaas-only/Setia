@@ -9,7 +9,7 @@
  * so tests drive them with fakes — no Telegram, no live DB.
  */
 
-import { detectAudioShape, normaliseMime, MAX_AUDIO_BYTES, ACK_TEXT, TOO_LARGE_TEXT, linkInstructions, type AudioShape } from './format';
+import { detectAudioShape, normaliseMime, MAX_AUDIO_BYTES, ACK_TEXT, ACK_VOICE, TOO_LARGE_TEXT, linkInstructions, type AudioShape } from './format';
 
 export type TgUpdate = {
   update_id: number;
@@ -43,6 +43,8 @@ export type InboundTask = {
   forwarded: boolean;
   replyJobId: string | null;
   receivedAt: Date;
+  /** the 'Diterima' message, edited as work progresses */
+  ackMessageId?: number;
 };
 
 export type HandlerDeps = {
@@ -203,7 +205,7 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
   }
 
   // ack within 3 s
-  await deps.sendMessage(chatId, ACK_TEXT);
+  const ack = await deps.sendMessage(chatId, shape ? ACK_VOICE : ACK_TEXT);
 
   // heavy work (download, ASR, pipeline) — registered, never awaited here
   const task: InboundTask = {
@@ -217,6 +219,7 @@ export async function handleUpdate(deps: HandlerDeps, update: TgUpdate): Promise
     forwarded: msg.forward_origin !== undefined,
     replyJobId,
     receivedAt: msg.date ? new Date(msg.date * 1000) : new Date(),
+    ackMessageId: ack.message_id,
   };
   deps.runAfter(async () => {
     await deps.process?.(task);

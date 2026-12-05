@@ -668,3 +668,31 @@ export async function applyManualOps(
     rejected,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Undo a change: the previous version's spec becomes a new version (history is never rewritten)
+
+export async function undoChange(deps: ServiceDeps, input: CommonInput & { versionId: string }): Promise<Outcome> {
+  const v = check(
+    await deps.db.from('quote_versions').select('job_id, parent_version_id').eq('id', input.versionId).eq('workspace_id', input.workspaceId).maybeSingle(),
+    'version load',
+  ) as { job_id: string; parent_version_id: string | null } | null;
+  if (!v) return fail('Quote not found.', 'Sebut harga tidak dijumpai.');
+  const job = await loadJob(deps.db, v.job_id, input.workspaceId);
+  if (!job) return fail('Job not found.', 'Kerja tidak dijumpai.');
+  if (job.current_version_id !== input.versionId) return fail('A newer version exists — nothing undone.', 'Versi lebih baru wujud — tiada perubahan.');
+  if (!v.parent_version_id) return fail('This is the first version — nothing to undo.', 'Ini versi pertama — tiada untuk dibatalkan.');
+  const parent = check(await deps.db.from('quote_versions').select('spec').eq('id', v.parent_version_id).maybeSingle(), 'version load') as { spec: JobSpec } | null;
+  if (!parent) return fail('Previous version not found.', 'Versi sebelum tidak dijumpai.');
+  const loaded = await loadContext(deps.db, input.workspaceId, input.actor, { excludeJobId: job.id });
+  if (!hasRateCard(loaded)) return { kind: 'no_rate_card' };
+  const spec = JobSpecSchema.parse(parent.spec);
+  const priced = priceSpec(spec, loaded.ctx, await paymentsFor(deps.db, job.id));
+  const baseline = await baselineFor(deps.db, job);
+  const ver = await createVersion(deps, loaded, input, { jobId: job.id, spec, result: priced, parentId: job.current_version_id, changeRequestId: null });
+  await logEvent(deps.db, { workspaceId: input.workspaceId, type: 'change.undone', source: loaded.source, actorId: input.actor.userId, jobId: job.id, versionId: ver.id, payload: { version: ver.version } });
+  return {
+    kind: 'draft', jobId: job.id, versionId: ver.id, version: ver.version, spec, result: priced,
+    diff: baseline ? diffQuotes(baseline, priced) : null, changeSummary: { en: 'Change undone — back to the previous quote', ms: 'Perubahan dibatalkan' }, notApplied: [],
+  };
+}

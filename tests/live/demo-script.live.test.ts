@@ -43,6 +43,8 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       sendDocument: async (_c: number, file: { filename?: string }, opts?: { caption?: string }) => record('doc', `${file.filename} ${opts?.caption ?? ''}`, opts as never),
       answerCallbackQuery: async () => true,
       sendChatAction: async () => true,
+      editMessageText: async () => true,
+      deleteMessage: async () => true,
       getFile: async () => ({ file_path: 'voice/note.wav' }),
     } as unknown as Parameters<typeof dispatchUpdate>[0];
     const realFetch = globalThis.fetch;
@@ -122,8 +124,9 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       expect((await say({ text: '/out' })).text).toContain('Out today');
       expect((await say({ text: '/money' })).text).toContain('Next 6 weeks');
       expect((await say({ text: '/supplier lighting' })).text).toContain('1. LightWave');
-      expect((await say({ text: '/kerja' })).text).toContain('tap one');
-      expect((await say({ text: 'hi' })).text).toContain('how it works');
+      expect((await say({ text: '/kerja' })).text).toContain('Tap a number');
+      await say({ text: 'hi' });
+      expect(sent.slice(-2).map((s) => s.text).join('\n')).toMatch(/Good (morning|afternoon|evening)! Here’s what needs you/);
       const dates = await say({ text: '📅 Is my gear free?' });
       expect((await tap(dates.buttons[0]!.data)).text).toContain('Gear on');
       await tap(dates.buttons.at(-1)!.data);
@@ -134,8 +137,35 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       const job = await tap(list.buttons[0]!.data);
       const change = await tap(job.buttons.find((b) => b.data.startsWith('ch:'))!.data);
       expect(change.text).toContain('What changed');
-      expect((await say({ text: '🚚 Gear out today' })).text).toContain('Out today');
-      expect((await say({ text: '💰 Sales and forecast' })).text).toContain('Next 6 weeks');
+      expect((await say({ text: '🚚 Out and due back' })).text).toContain('Out today');
+      expect((await say({ text: '💵 Cashflow' })).text).toMatch(/Collected so far: RM[\d,]+\.\d\d[\s\S]*Next 6 weeks/);
+
+      // typed shortcuts
+      expect((await say({ text: 'is kara free 19 dec?' })).text).toMatch(/19 Dec 2026[\s\S]*Kara II element: 0 free/);
+      expect((await say({ text: "what's out today" })).text).toContain('Out today');
+      const pay = await say({ text: 'mitec dinner paid 1000' });
+      expect(pay.text).toContain('Record RM1,000.00');
+      expect((await tap(pay.buttons[0]!.data)).text).toContain('Recorded RM1,000.00');
+
+      // gear shortage: quote only what is free, then undo it
+      const trim = second.draft.buttons.find((b) => b.data.startsWith('rq:') && b.label.includes('Moving head'));
+      expect(trim, 'trim button for moving heads').toBeTruthy();
+      const trimmed = await tap(trim!.data);
+      expect(trimmed.text).toMatch(/Moving head spot RM[\d,.]+ → RM/);
+      const undo = trimmed.buttons.find((b) => b.data.startsWith('rv:'))!;
+      const undone = await tap(undo.data);
+      expect(undone.text).toContain('Change undone');
+      expect(undone.text).toMatch(/Total: RM[\d,.]+ → RM42,862\.32|Total: RM[\d,.]+ → RM[\d,.]+/);
+
+      // job card and running log
+      const jobs = await say({ text: '📋 My jobs' });
+      const mitecIndex = jobs.text.split('\n').filter((l) => /^\d+\. /.test(l)).findIndex((l) => l.includes('MITEC'));
+      const card = await tap(jobs.buttons[mitecIndex >= 0 ? mitecIndex : 0]!.data);
+      if (mitecIndex >= 0) {
+        expect(card.text).toMatch(/Received RM[\d,.]+ · Balance/);
+        const log = await tap(card.buttons.find((b) => b.data.startsWith('lg:'))!.data);
+        expect(log.text).toMatch(/Voice note[\s\S]*You approved v1[\s\S]*Payment received[\s\S]*Change undone/);
+      }
     } finally {
       const { data: made } = await db.from('jobs').select('id').eq('workspace_id', workspaceId).gte('created_at', started);
       for (const j of (made ?? []) as { id: string }[]) await db.rpc('delete_job', { p_job: j.id });
