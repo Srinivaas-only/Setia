@@ -12,6 +12,10 @@ import type { ChangeOp } from '@/lib/domain/ops';
 const SAYS_TODAY = /\b(today|tonight|hari ini|harini|malam ni|malam ini|petang ni)\b/i;
 /** a "line" that is only a head-count phrase */
 const ONLY_PAX = /^(dalam|lebih kurang|around|about|for|untuk|nak|ada)?\s*\d[\d,]*\s*(pax|orang|org|heads?|guests?|people|tetamu)\b.{0,12}$/i;
+/** a date written into the words ("19th of December", "14hb Dis", "20/01/2027") */
+const HAS_DATE = /\b\d{1,2}(st|nd|rd|th|hb)?\s*(of\s+)?(jan|feb|mar|mac|apr|may|mei|jun|jul|aug|ogo|sep|oct|okt|nov|dec|dis)[a-z]*\b|\b20\d\d\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i;
+/** a spoken head count, including how speech recognition mangles "pax" */
+const HEAD_COUNT = /\b(\d[\d,]*|hundred|thousand|ratus|ribu)\s*(pax|pecks|packs|orang|people|guests|heads|tetamu)\b/i;
 const ONLY_ASKING = /^(berapa|how much|quote|quotation|price|harga)( please| bro| boss)?\W*$/i;
 const SETUP_DAY = /\b(set\s?-?up|rehearsal|raptai|load\s?-?in)\b/i;
 
@@ -36,7 +40,11 @@ export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string
     if (l.item_ref !== null) return false;
     const text = l.free_text.trim();
     const echo = text.length >= 30 && opening.startsWith(text.toLowerCase()) && /\b(pax|orang|20\d\d)\b/i.test(text);
-    return ONLY_PAX.test(text) || ONLY_ASKING.test(text) || echo;
+    // an unmatched phrase with no quantity that carries the date or head count is context, not an item
+    const venue = spec.venue?.label.split(',')[0]!.trim().toLowerCase() ?? '';
+    const namesVenue = venue.length >= 4 && text.toLowerCase().includes(venue) && text.split(/\s+/).length >= 5;
+    const context = l.quantity === null && (HAS_DATE.test(text) || HEAD_COUNT.test(text) || namesVenue);
+    return ONLY_PAX.test(text) || ONLY_ASKING.test(text) || echo || context;
   };
   // a package listed twice is the same package heard twice
   const seen = new Set<string>();
@@ -50,18 +58,51 @@ export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string
   return defaultQuantity({ ...spec, lines, show_dates: invented ? [] : spec.show_dates }, catalogue);
 }
 
-/** "add a setup day" sometimes comes back as a new unknown item: it is a rehearsal-day change. */
-export function tidyOps(ops: ChangeOp[], spec: JobSpec): ChangeOp[] {
+const plain = (v: string): string => ` ${v.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9.]+/g, ' ').replace(/s\b/g, '').trim()} `;
+
+/** The catalogue item whose name or alias the words spell out (longest match wins). */
+function namedItem(words: string, catalogue: Catalogue, codes: string[]): string | null {
+  const text = plain(words);
+  let best: { code: string; length: number } | null = null;
+  for (const code of codes) {
+    const item = catalogue.items[code];
+    if (!item) continue;
+    for (const name of [item.name, ...item.aliases]) {
+      const n = plain(name);
+      if (n.trim().length >= 3 && text.includes(n) && n.length > (best?.length ?? 0)) best = { code, length: n.length };
+    }
+  }
+  return best?.code ?? null;
+}
+
+/**
+ * Repairs for how models phrase changes:
+ *  - "add a setup day" returned as a new unknown item is a rehearsal-day change;
+ *  - "add 2 more mics" returned as a new unnamed item raises the existing line
+ *    (or at least resolves to the catalogue item it names).
+ */
+export function tidyOps(ops: ChangeOp[], spec: JobSpec, catalogue: Catalogue): ChangeOp[] {
   return ops.map((op) => {
-    if (op.op !== 'add_line' || op.line.item_ref !== null || !SETUP_DAY.test(`${op.line.free_text} ${op.evidence}`)) return op;
-    const dates = /\d{4}-\d{2}-\d{2}/.exec(`${op.line.free_text} ${op.evidence}`);
-    return {
-      op: 'set_rehearsal',
-      count: spec.rehearsal_dates.length + (op.line.quantity ?? 1),
-      dates: dates ? [...spec.rehearsal_dates, dates[0]] : null,
-      evidence: op.evidence,
-      confidence: op.confidence,
-    };
+    if (op.op !== 'add_line' || op.line.item_ref !== null) return op;
+    const words = `${op.line.free_text} ${op.evidence}`;
+    if (SETUP_DAY.test(words)) {
+      const date = /\d{4}-\d{2}-\d{2}/.exec(words)?.[0];
+      return {
+        op: 'set_rehearsal',
+        count: spec.rehearsal_dates.length + (op.line.quantity ?? 1),
+        dates: date ? [...spec.rehearsal_dates, date] : null,
+        evidence: op.evidence,
+        confidence: op.confidence,
+      };
+    }
+    const onJob = spec.lines.flatMap((l) => (l.item_ref ? [l.item_ref] : []));
+    const code = namedItem(op.line.free_text, catalogue, onJob) ?? namedItem(op.line.free_text, catalogue, Object.keys(catalogue.items));
+    if (!code) return op;
+    const existing = spec.lines.find((l) => l.item_ref === code);
+    if (existing && existing.quantity !== null && op.line.quantity !== null) {
+      return { op: 'update_line', target: { line_id: existing.id }, set: { quantity: existing.quantity + op.line.quantity }, evidence: op.evidence, confidence: op.confidence };
+    }
+    return { ...op, line: { ...op.line, item_ref: code } };
   });
 }
 

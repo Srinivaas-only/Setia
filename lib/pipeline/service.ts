@@ -573,7 +573,7 @@ export async function applyChange(
     console.error(JSON.stringify({ level: 'error', msg: 'change_failed', detail: change.detail.slice(0, 300) }));
     return fail("Couldn't work out the change — type it in one line?", 'Tak dapat faham perubahan — boleh taip dalam satu baris?');
   }
-  const ops = tidyOps(change.ops, spec);
+  const ops = tidyOps(change.ops, spec, loaded.ctx.catalogue);
   const applied = applyOps(spec, ops, loaded.ctx.catalogue, loaded.ctx.rules);
   const next = tidyAfterOps(applied.spec, loaded.ctx.catalogue);
   const rejected = applied.rejected;

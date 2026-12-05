@@ -158,7 +158,9 @@ export async function approveVersion(
     if (prev) diffSummary = diffQuotes((prev as { snapshot: QuoteResult }).snapshot, version.snapshot).summary;
   }
 
-  const items = version.snapshot.lines.filter((l) => l.kind === 'item').map((l) => l.name).join(', ');
+  // the client reply names what they get, not the internal costing (meals, crew)
+  const gear = version.snapshot.gear_list.map((g) => g.name);
+  const items = (gear.length ? gear : version.snapshot.lines.filter((l) => l.kind === 'item').map((l) => l.name)).join(', ');
   const tone = (ws.tone ?? {}) as { sample_replies?: string[]; sign_off?: string; default_language?: 'ms' | 'en' | 'mixed' };
   const reply = await draftReply(
     {

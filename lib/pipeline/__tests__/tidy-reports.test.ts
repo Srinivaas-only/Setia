@@ -23,7 +23,7 @@ describe('tidySpec', () => {
 
 describe('tidyOps', () => {
   it('turns an "extra setup day" line into a rehearsal change', () => {
-    const [op] = tidyOps([{ op: 'add_line', line: { ...line(null, 'setup day'), id: undefined, origin: undefined } as never, evidence: 'add one setup day', confidence: 1 }], spec({}));
+    const [op] = tidyOps([{ op: 'add_line', line: { ...line(null, 'setup day'), id: undefined, origin: undefined } as never, evidence: 'add one setup day', confidence: 1 }], spec({}), catalogue);
     expect(op).toMatchObject({ op: 'set_rehearsal', count: 1 });
   });
 });
@@ -59,5 +59,25 @@ describe('phantom lines', () => {
       catalogue, note, '2026-12-05',
     );
     expect(out.lines.map((l) => l.free_text)).toEqual(['conference sound', 'laser show']);
+  });
+});
+
+describe('"add 2 more" returned as a new unnamed item', () => {
+  const add = (free_text: string) => ({ op: 'add_line' as const, line: { ...line(null, free_text), quantity: 2, id: undefined, origin: undefined } as never, evidence: free_text, confidence: 1 });
+  it('raises the quantity of the line already on the job', () => {
+    const job = spec({ lines: [{ ...line('MIC-HH', 'mics'), quantity: 4 }] });
+    const [op] = tidyOps([add('Wireless handheld mic (Shure ULX-D) - extra')], job, catalogue);
+    expect(op).toMatchObject({ op: 'update_line', target: { line_id: 'l1' }, set: { quantity: 6 } });
+  });
+  it('leaves something unstocked alone', () => {
+    const [op] = tidyOps([add('laser show')], spec({}), catalogue);
+    expect(op).toMatchObject({ op: 'add_line', line: { item_ref: null } });
+  });
+});
+
+describe('sentence fragments heard as items', () => {
+  it('drops the date and head-count fragments, keeps real unknown requests', () => {
+    const lines = ['dinner at Mitech on the 19th of December, 2026', 'Around one thousand five hundred pecks', 'nak buat karnival kat Dataran Shah Alam', 'they want a laser show'].map((t) => line(null, t));
+    expect(tidySpec(spec({ lines, venue: { label: 'Dataran Shah Alam', city: null } }), catalogue, 'x', '2026-12-05').lines.map((l) => l.free_text)).toEqual(['they want a laser show']);
   });
 });

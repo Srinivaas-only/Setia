@@ -93,16 +93,20 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
   return { inline_keyboard: row.length ? [row] : [] };
 }
 
+const shortDay = (day: string): string =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+
 /** Gaps and clashes the owner must see before approving. */
 function alertLines(result: QuoteResult): string[] {
   const out: string[] = [];
   for (const u of result.unpriced) out.push(`⚠ No price yet: "${u.free_text}" (${u.reason.toLowerCase().replaceAll('_', ' ')})`);
   for (const i of result.capacity?.items ?? []) {
     if (i.max_shortfall === 0) continue; // 'tight' is not a shortfall
-    out.push(`⚠ ${i.message}`);
-    if (i.subrent) out.push(`   → call ${i.subrent.supplier_label} for ${i.subrent.quantity}`);
+    const days = i.dates_short.map(shortDay).join(', ');
+    const call = i.subrent ? ` → call ${i.subrent.supplier_label} for ${i.subrent.quantity} (≈${formatRM(i.subrent.total_cost_sen)})` : ' → no sub-rental source';
+    out.push(`⚠ ${i.name}: short ${i.max_shortfall} on ${days}${call}`);
   }
-  for (const w of result.warnings) if (w.severity !== 'info') out.push(`⚠ ${w.message}`);
+  for (const w of result.warnings) if (w.severity !== 'info' && !w.code.startsWith('CAPACITY')) out.push(`⚠ ${w.message}`);
   if (!result.can_approve) out.push('Fix the gaps (reply with the details) before approval.');
   return out;
 }
