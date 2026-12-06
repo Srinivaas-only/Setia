@@ -220,27 +220,23 @@ describe('handleUpdate — voice/audio/document/text (B42 acceptance)', () => {
 describe('message formats (§7.1)', () => {
   const result = priceQuote({ spec: MITEC_V1, catalogue: demoAVCatalogue, rules: demoAVRules, payments_sen: [] });
 
-  it('draft message format matches the §7.1 layout', () => {
-    const { text, replyMarkup } = formatDraftMessage(MITEC_V1, result, 'Client A');
+  it('draft card: short summary, exact total and deposit, details one tap away', () => {
+    const { text, replyMarkup } = formatDraftMessage(MITEC_V1, result, 'Client A', { versionId: crypto.randomUUID(), jobId: crypto.randomUUID() });
     const lines = text.split('\n');
-    expect(lines[0]).toBe('Draft v1 · MITEC dinner, 1,500 pax');
-    expect(lines[1]).toContain('2026-12-14');
-    expect(lines[1]).toContain('MITEC, KL');
-    expect(lines[1]).toContain('Client A');
-    expect(lines[2]).toContain('Equipment RM');
-    expect(lines[3]).toContain('Subtotal RM45,000.00');
-    expect(lines[3]).toContain('SST RM2,900.00');
-    expect(lines[4]).toContain('Total RM47,900.00');
-    expect(lines[4]).toContain('Deposit 50% RM22,500.00');
-    expect(lines[5]).toMatch(/0 clashes · margin/);
-    // inline keyboard: Approve v1 + Open in console
-    expect(replyMarkup.inline_keyboard[0]![0]!.text).toBe('Approve v1');
-    expect(replyMarkup.inline_keyboard[0]![1]!.text).toBe('Open in console');
-    // callback data ≤ 64 bytes
-    for (const row of replyMarkup.inline_keyboard) {
-      for (const btn of row) {
-        if (btn.callback_data) expect(new TextEncoder().encode(btn.callback_data).length).toBeLessThanOrEqual(64);
-      }
+    expect(lines[0]).toBe('📋 Quote v1 — MITEC dinner, 1,500 pax');
+    expect(lines[1]).toBe('Mon 14 Dec · MITEC, KL · 1,500 pax');
+    expect(text).toContain('💰 Total RM47,900.00');
+    expect(text).toContain('incl. SST RM2,900');
+    expect(text).toContain('🔒 Deposit to lock the date: RM22,500.00');
+    expect(text).toMatch(/What it covers:\n• Equipment RM/);
+    expect(text).not.toMatch(/margin|clashes|Subtotal/);
+    expect(lines.length).toBeLessThan(16);
+    const labels = replyMarkup.inline_keyboard.flat().map((b) => b.text);
+    expect(labels[0]).toBe('✅ Approve — send me the reply & PDF');
+    expect(labels).toContain('📄 Full price list');
+    expect(labels).toContain('✏️ Change something');
+    for (const btn of replyMarkup.inline_keyboard.flat()) {
+      if (btn.callback_data) expect(new TextEncoder().encode(btn.callback_data).length).toBeLessThanOrEqual(64);
     }
   });
 

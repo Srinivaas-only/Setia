@@ -13,12 +13,13 @@ import { formatRM, parseRMInput } from '@/lib/engine/money';
 import type { QuoteResult } from '@/lib/engine/types';
 import type { ChangeOp } from '@/lib/domain/ops';
 import {
-  addDays, availabilityReport, humanDay, moneyReport, outReport, parseDay, paymentPlan, recordPayment,
+  addDays, availabilityReport, humanDay, moneyReport, outReport, parseDay, paymentPlan, planLines, recordPayment,
   supplierReport, todayIn, workspaceConfig,
 } from '@/lib/pipeline/reports';
 import { serviceDeps } from '@/lib/pipeline/deps';
 import { applyManualOps, loadContext, undoChange, type Actor, type Outcome } from '@/lib/pipeline/service';
-import type { InlineButton } from './format';
+import { formatFullList, type InlineButton } from './format';
+import type { JobSpec } from '@/lib/domain/jobspec';
 
 export const MENU = {
   newEnquiry: '🎙 New client request',
@@ -247,6 +248,18 @@ async function showLog(c: MenuContext, jobId: string): Promise<void> {
   await say(c, [`📜 ${(job as { title: string }).title}`, '', ...body].join('\n').slice(0, 3900), inline([[{ text: '⬅️ Back to job', callback_data: `j:${jobId}` }]]));
 }
 
+async function showFullList(c: MenuContext, versionId: string): Promise<void> {
+  const db = getAdminClient();
+  const { data } = await db.from('quote_versions').select('job_id, version, spec, snapshot').eq('id', versionId).eq('workspace_id', c.workspaceId).maybeSingle();
+  const v = data as { job_id: string; version: number; spec: JobSpec; snapshot: QuoteResult } | null;
+  if (!v) return say(c, 'I can’t find that quote.');
+  const config = await workspaceConfig(db, c.workspaceId);
+  const labels = Object.fromEntries(((config as { categories?: { key: string; label: string }[] }).categories ?? []).map((x) => [x.key, x.label]));
+  const t = v.snapshot.totals;
+  const plan = planLines(paymentPlan(t.total_sen, t.deposit_required_sen, config.payment_schedule));
+  await c.sendJob(v.job_id, formatFullList(v.spec, v.snapshot, v.version, plan, labels));
+}
+
 async function discard(c: MenuContext, jobId: string, sure: boolean): Promise<void> {
   const db = getAdminClient();
   const { data } = await db.from('jobs').select('title, status').eq('id', jobId).eq('workspace_id', c.workspaceId).maybeSingle();
@@ -432,7 +445,7 @@ export async function handleMenuMessage(c: MenuContext, text: string, repliedTex
   return true;
 }
 
-const MENU_CALLBACK = /^(m|j|ch|pd|py|lg|dx|dy|rq|rv):|^qa:[^:]+:free$/;
+const MENU_CALLBACK = /^(m|j|ch|pd|py|lg|dx|dy|rq|rv|ls):|^qa:[^:]+:free$/;
 export const isMenuCallback = (data: string): boolean => MENU_CALLBACK.test(data);
 
 export async function handleMenuCallback(c: MenuContext, data: string): Promise<void> {
@@ -446,6 +459,7 @@ export async function handleMenuCallback(c: MenuContext, data: string): Promise<
   else if (kind === 'm' && a === 'jobs') await listJobs(c, Number(b) || 0);
   else if (kind === 'j') await showJob(c, a);
   else if (kind === 'lg') await showLog(c, a);
+  else if (kind === 'ls') await showFullList(c, a);
   else if (kind === 'dx') await discard(c, a, false);
   else if (kind === 'dy') await discard(c, a, true);
   else if (kind === 'ch') await askChange(c, a);

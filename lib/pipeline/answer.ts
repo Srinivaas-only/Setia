@@ -26,6 +26,8 @@ import type { WorkspaceContext } from './stages';
 
 export type OpenQuestion = {
   id: string;
+  /** e.g. lines[l2].item_ref — limits what a typed answer may change */
+  field_path?: string;
   code: string;
   question: string;
   options: { id: string; label: string; ops: ChangeOp[] }[]; // ops attached per option
@@ -69,7 +71,17 @@ export async function applyFreeTextAnswer(
     message_weekday: new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'long' }).format(new Date()),
   }, provider);
   if (!res.ok) return null;
-  const { spec: next } = applyOps(spec, res.ops, ctx.catalogue, ctx.rules);
+  const focus = /^lines\[(\w+)\]/.exec(q.field_path ?? '')?.[1];
+  let ops = res.ops;
+  if (focus) {
+    const touches = (o: (typeof ops)[number]) => 'target' in o && 'line_id' in o.target && o.target.line_id === focus;
+    const replacement = ops.filter((o) => o.op === 'add_line').slice(0, 1);
+    ops = ops.filter(touches);
+    // "it's the big screen" → the unknown line becomes that item
+    if (ops.length === 0 && replacement.length === 1) ops = [{ op: 'remove_line', target: { line_id: focus }, evidence: freeText.slice(0, 160), confidence: 1 }, ...replacement];
+  }
+  if (ops.length === 0) return null;
+  const { spec: next } = applyOps(spec, ops, ctx.catalogue, ctx.rules);
   return next;
 }
 

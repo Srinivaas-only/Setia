@@ -473,7 +473,7 @@ export async function answerQuestion(
   const q = check(
     await deps.db.from('questions').select('*').eq('id', input.questionId).eq('workspace_id', input.workspaceId).maybeSingle(),
     'question load',
-  ) as { id: string; job_id: string; prompt: string; options: OpenQuestion['options']; ambiguity_code: string; status: string; change_request_id: string | null } | null;
+  ) as { id: string; job_id: string; prompt: string; field_path: string; options: OpenQuestion['options']; ambiguity_code: string; status: string; change_request_id: string | null } | null;
   if (!q) return fail('Question not found.', 'Soalan tidak dijumpai.');
   if (q.status !== 'open') return fail('That question was already answered.', 'Soalan itu sudah dijawab.');
   if (input.optionId === 'free') return fail('Reply to this chat with your answer.', 'Balas chat ini dengan jawapan anda.');
@@ -484,7 +484,7 @@ export async function answerQuestion(
   if (!hasRateCard(loaded)) return { kind: 'no_rate_card' };
 
   const spec = JobSpecSchema.parse(job.spec);
-  const open: OpenQuestion = { id: q.id, code: q.ambiguity_code, question: q.prompt, options: q.options };
+  const open: OpenQuestion = { id: q.id, code: q.ambiguity_code, question: q.prompt, options: q.options, field_path: q.field_path };
   let next: JobSpec | null = null;
   if (input.optionId === 'skip') next = spec;
   else if (input.optionId !== undefined) next = applyOptionAnswer(spec, open, input.optionId, loaded.ctx.catalogue, loaded.ctx.rules);

@@ -69,32 +69,35 @@ export type CardOptions = {
   jobId?: string;
   appUrl?: string;
   notApplied?: string[];
-  /** instalment lines, e.g. 50/30/20 */
+  /** instalment lines, e.g. 50/30/20 (shown in the full list and the client reply) */
   plan?: string[];
   /** diff cards: offer to undo the change */
   undo?: boolean;
   /** stock codes a single quote line uses one-for-one, so the line can be trimmed */
   trimmable?: string[];
+  /** category key → owner-facing label */
+  categoryLabels?: Record<string, string>;
 };
 
 const TELEGRAM_LIMIT = 3900;
 
 const clip = (text: string): string => (text.length > TELEGRAM_LIMIT ? `${text.slice(0, TELEGRAM_LIMIT)}\n…` : text);
 
+/** Whole ringgit for scanning; exact sen live in the full list, the PDF and the console. */
+const rm0 = (sen: number): string => `RM${Math.round(sen / 100).toLocaleString('en-US')}`;
+
+const prettyDay = (day: string): string =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard: InlineButton[][] } {
-  const version = opts.version ?? 1;
-  const row: InlineButton[] = [];
+  const rows: InlineButton[][] = [];
   if (result.can_approve) {
     const cb = `ap:${opts.versionId ?? '00000000-0000-0000-0000-000000000000'}`;
     if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
-    row.push({ text: `Approve v${version}`, callback_data: cb });
+    rows.push([{ text: `✅ Approve — send me the reply & PDF`, callback_data: cb }]);
   }
-  // Telegram rejects non-public button URLs
-  const base = opts.appUrl ?? 'https://example.com';
-  if (base.startsWith('https://')) {
-    row.push({ text: 'Open in console', url: `${base}/console${opts.jobId ? `/jobs/${opts.jobId}` : ''}` });
-  }
-  const rows = row.length ? [row] : [];
   if (opts.jobId) {
     // one tap per gear shortage: quote only what is free, or find someone to lend it
     const short = (result.capacity?.items ?? []).filter((i) => i.max_shortfall > 0);
@@ -102,9 +105,12 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
       const worst = result.capacity!.rows.filter((r) => r.inventory_code === i.inventory_code).sort((a, b) => b.shortfall - a.shortfall)[0]!;
       const free = Math.max(0, worst.needed - worst.shortfall);
       const cb = `rq:${opts.jobId}:${i.inventory_code}`;
-      if (new TextEncoder().encode(cb).length <= 64) rows.push([{ text: `📉 Quote only ${free} ${i.name}`.slice(0, 60), callback_data: cb }]);
+      if (new TextEncoder().encode(cb).length <= 64) rows.push([{ text: `📉 Use only the ${free} free ${i.name}`.slice(0, 60), callback_data: cb }]);
     }
-    if (short.length) rows.push([{ text: '📞 Find sub-rent', callback_data: 'm:supall' }]);
+    const middle: InlineButton[] = [];
+    if (opts.versionId) middle.push({ text: '📄 Full price list', callback_data: `ls:${opts.versionId}` });
+    if (short.length) middle.push({ text: '📞 Who can lend gear?', callback_data: 'm:supall' });
+    if (middle.length) rows.push(middle);
     const tail: InlineButton[] = [{ text: '✏️ Change something', callback_data: `ch:${opts.jobId}` }];
     if (opts.undo && opts.versionId) tail.push({ text: '↩️ Undo this change', callback_data: `rv:${opts.versionId}` });
     rows.push(tail);
@@ -112,59 +118,61 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
   return { inline_keyboard: rows };
 }
 
-const shortDay = (day: string): string =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
-
-/** Gaps and clashes the owner must see before approving. */
-function alertLines(result: QuoteResult): string[] {
-  const out: string[] = [];
-  for (const u of result.unpriced) out.push(`⚠ No price yet: "${u.free_text}" (${u.reason.toLowerCase().replaceAll('_', ' ')})`);
-  for (const i of result.capacity?.items ?? []) {
-    if (i.max_shortfall === 0) continue; // 'tight' is not a shortfall
-    const days = i.dates_short.map(shortDay).join(', ');
-    const call = i.subrent ? ` → call ${i.subrent.supplier_label} for ${i.subrent.quantity} (≈${formatRM(i.subrent.total_cost_sen)})` : ' → no sub-rental source';
-    out.push(`⚠ ${i.name}: short ${i.max_shortfall} on ${days}${call}`);
-  }
-  for (const w of result.warnings) if (w.severity !== 'info' && !w.code.startsWith('CAPACITY')) out.push(`⚠ ${w.message}`);
-  if (!result.can_approve) out.push('Fix the gaps (reply with the details) before approval.');
-  return out;
+/** Gear the company doesn't have enough of, in one short block. */
+function shortageBlock(result: QuoteResult): string[] {
+  const short = (result.capacity?.items ?? []).filter((i) => i.max_shortfall > 0);
+  if (short.length === 0) return [];
+  const days = [...new Set(short.flatMap((i) => i.dates_short))].sort().map(prettyDay).join(', ');
+  const lines = short.slice(0, 4).map((i) => `• ${i.name}: need ${i.max_shortfall} more`);
+  if (short.length > 4) lines.push(`• …and ${plural(short.length - 4, 'more item')}`);
+  const who = new Map<string, number>();
+  for (const i of short) if (i.subrent) who.set(i.subrent.supplier_label, (who.get(i.subrent.supplier_label) ?? 0) + 1);
+  const ranked = [...who.entries()].sort((a, b) => b[1] - a[1]);
+  const call = ranked.length === 0
+    ? 'No sub-rent source on file for these.'
+    : ranked.length === 1 ? `Call ${ranked[0]![0]} — they can cover it.` : `Call ${ranked[0]![0]} first (${ranked[0]![1]} of ${short.length}), then ${ranked.slice(1).map(([n]) => n).join(', ')}.`;
+  return ['', `⚠️ Not enough gear on ${days} — other jobs have it:`, ...lines, `→ ${call}`];
 }
 
-export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLabel: string, opts: CardOptions = {}): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
-  const t = result.totals;
-  const categoryTotals = new Map<string, number>();
-  for (const line of result.lines) {
-    categoryTotals.set(line.category, (categoryTotals.get(line.category) ?? 0) + line.amount_sen);
-  }
-  const categoryLines = Array.from(categoryTotals.entries())
-    .map(([category, sen]) => `${category.charAt(0).toUpperCase() + category.slice(1)} ${formatRM(sen)}`)
-    .join(' · ');
-
-  const clashCount = result.capacity?.items.filter((i) => i.worst_status === 'clash').length ?? 0;
-  const marginBps = result.margin ? Math.round((1 - result.margin.cost_sen / Math.max(1, result.margin.revenue_sen)) * 10_000) : null;
-  const dateLabel = spec.show_dates.join(', ') || '(date TBC)';
-  const venue = spec.venue?.label ?? '';
-
-  const items = result.lines.map((l) => {
-    const qty = l.kind === 'item' ? ` × ${l.quantity}${l.unit_label ? ` ${l.unit_label}` : ''}${l.days && l.days > 1 ? ` × ${l.days} days` : ''}` : '';
-    return `• ${l.name}${qty} — ${formatRM(l.amount_sen)}`;
-  });
-  const alerts = alertLines(result);
-
-  const text = [
-    `Draft v${opts.version ?? 1} · ${spec.title}`,
-    `${dateLabel}${venue ? ` · ${venue}` : ''}${spec.pax ? ` · ${spec.pax} pax` : ''} · ${clientLabel}`,
-    categoryLines,
-    ...(t.discount_total_sen > 0 && spec.discount ? [`🏷 Discount ${formatRM(jobDiscountOf(result))} included`] : []),
-    `Subtotal ${formatRM(t.subtotal_sen)} · SST ${formatRM(t.tax_sen)}`,
-    `Total ${formatRM(t.total_sen)} · Deposit ${(t.deposit_rate_bps / 100).toFixed(0)}% ${formatRM(t.deposit_required_sen)}`,
-    `${clashCount} clashes${marginBps !== null ? ` · margin ${(marginBps / 100).toFixed(1)}%` : ''}`,
-    ...(opts.plan?.length ? ['', ...opts.plan] : []),
+/** Things Setia could not price. */
+function gapBlock(result: QuoteResult): string[] {
+  if (result.unpriced.length === 0) return [];
+  return [
     '',
-    ...items,
-    ...(alerts.length ? ['', ...alerts] : []),
-  ].join('\n');
+    `❓ Couldn't price ${plural(result.unpriced.length, 'item')}:`,
+    ...result.unpriced.map((u) => `• "${u.free_text}"`),
+    'Tap “Change something” and tell me what it is, or say “remove it”.',
+  ];
+}
 
+function headline(spec: JobSpec): string {
+  const when = spec.show_dates.length ? spec.show_dates.map(prettyDay).join(' & ') : 'date not set';
+  return [spec.title, `${when}${spec.venue ? ` · ${spec.venue.label}` : ''}${spec.pax ? ` · ${spec.pax.toLocaleString('en-US')} pax` : ''}`].join('\n');
+}
+
+function categorySummary(result: QuoteResult, labels: Record<string, string> = {}): string[] {
+  const totals = new Map<string, number>();
+  for (const line of result.lines) totals.set(line.category, (totals.get(line.category) ?? 0) + line.amount_sen);
+  return [...totals.entries()].filter(([, sen]) => sen > 0).map(([c, sen]) => `• ${labels[c] ?? c.charAt(0).toUpperCase() + c.slice(1)} ${rm0(sen)}`);
+}
+
+export function formatDraftMessage(spec: JobSpec, result: QuoteResult, _clientLabel: string, opts: CardOptions = {}): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
+  const t = result.totals;
+  const discount = jobDiscountOf(result);
+  const setup = result.rehearsal_dates.length ? [`Includes ${plural(result.rehearsal_dates.length, 'setup day')} (${result.rehearsal_dates.map(prettyDay).join(', ')})`] : [];
+  const text = [
+    `📋 Quote v${opts.version ?? 1} — ${headline(spec)}`,
+    '',
+    `💰 Total ${formatRM(t.total_sen)}`,
+    `   incl. SST ${rm0(t.tax_sen)}${discount ? ` · after ${rm0(discount)} discount` : ''}`,
+    `🔒 Deposit to lock the date: ${formatRM(t.deposit_required_sen)}`,
+    ...setup,
+    '',
+    'What it covers:',
+    ...categorySummary(result, opts.categoryLabels),
+    ...shortageBlock(result),
+    ...gapBlock(result),
+  ].join('\n');
   return { text: clip(text), replyMarkup: cardButtons(result, opts) };
 }
 
@@ -172,6 +180,8 @@ export function formatDraftMessage(spec: JobSpec, result: QuoteResult, clientLab
 function jobDiscountOf(result: QuoteResult): number {
   return Number(result.warnings.find((w) => w.code === 'JOB_DISCOUNT')?.data?.discount_sen ?? 0);
 }
+
+const signed = (sen: number): string => (sen === 0 ? 'no change' : `${sen > 0 ? '+' : '−'}${rm0(Math.abs(sen))}`);
 
 /** Before/after card for a change order. */
 export function formatDiffMessage(
@@ -181,50 +191,78 @@ export function formatDiffMessage(
   summary: string,
   opts: CardOptions = {},
 ): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
-  const money = (key: keyof QuoteDiff['totals'], label: string): string => {
-    const m = diff.totals[key];
-    const delta = m.delta === 0 ? '' : ` (${m.delta > 0 ? '+' : '−'}${formatRM(Math.abs(m.delta))})`;
-    return `${label}: ${formatRM(m.before)} → ${formatRM(m.after)}${delta}`;
-  };
+  const total = diff.totals.total_sen;
+  const changes: string[] = [];
+  const showBefore = diff.dates.show_before.join();
+  if (showBefore !== diff.dates.show_after.join()) {
+    changes.push(`📅 Date: ${diff.dates.show_before.map(prettyDay).join(', ') || 'none'} → ${diff.dates.show_after.map(prettyDay).join(', ') || 'none'}`);
+  }
+  const setupBefore = diff.dates.rehearsal_before.length;
+  const setupAfter = diff.dates.rehearsal_after.length;
+  if (setupBefore !== setupAfter) {
+    const setupCost = diff.lines.filter((l) => (l.after ?? l.before)!.kind === 'rehearsal').reduce((n, l) => n + l.amount_delta_sen, 0);
+    changes.push(`${setupAfter > setupBefore ? '➕' : '➖'} Setup days ${setupBefore} → ${setupAfter}${setupAfter ? ` (${diff.dates.rehearsal_after.map(prettyDay).join(', ')})` : ''} · ${signed(setupCost)}`);
+  }
   // a discount change touches every line; show it once instead
-  const discountAfter = jobDiscountOf(result);
-  const onlyRepriced = (l: QuoteDiff['lines'][number]) => l.change === 'changed' && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen');
-  const discountChanged = diff.totals.discount_total_sen.delta !== 0 && diff.lines.some(onlyRepriced);
-  const lines = diff.lines.filter((l) => !(discountChanged && onlyRepriced(l))).map((l) => {
-    if (l.change === 'added') return `➕ ${l.name} ${formatRM(l.after!.amount_sen)}`;
-    if (l.change === 'removed') return `➖ ${l.name} ${formatRM(l.before!.amount_sen)}`;
-    return `✏️ ${l.name} ${formatRM(l.before!.amount_sen)} → ${formatRM(l.after!.amount_sen)}`;
-  });
-  const gear = diff.gear.map((g) => `${g.name} ${g.before} → ${g.after}`);
-  const crew = diff.crew.map((c) => `${c.name} ${c.before_person_days} → ${c.after_person_days} person-days`);
-  const datesChanged = diff.dates.show_before.join() !== diff.dates.show_after.join();
-  const rehearsalChanged = diff.dates.rehearsal_before.join() !== diff.dates.rehearsal_after.join();
-  const alerts = alertLines(result);
-
+  const onlyRepriced = (l: QuoteDiff['lines'][number]) => l.change === 'changed' && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen' || f === 'days');
+  const discountChanged = diff.totals.discount_total_sen.delta !== 0 && diff.lines.some((l) => l.change === 'changed' && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen'));
+  for (const l of diff.lines) {
+    const line = (l.after ?? l.before)!;
+    if (line.kind === 'rehearsal') continue;
+    if (onlyRepriced(l) && (discountChanged || setupBefore !== setupAfter)) continue;
+    // same gear, same price before discount: it only moved because the job discount was re-spread
+    if (l.change === 'changed' && l.before!.gross_sen === l.after!.gross_sen && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen')) continue;
+    if (l.change === 'added') changes.push(`➕ ${l.name}${line.kind === 'item' ? ` × ${l.after!.quantity}` : ''} · ${signed(l.amount_delta_sen)}`);
+    else if (l.change === 'removed') changes.push(`➖ ${l.name} · ${signed(l.amount_delta_sen)}`);
+    else if (l.before!.quantity !== l.after!.quantity) changes.push(`✏️ ${l.name} ${l.before!.quantity} → ${l.after!.quantity} · ${signed(l.amount_delta_sen)}`);
+    else changes.push(`✏️ ${l.name} · ${signed(l.amount_delta_sen)}`);
+  }
+  if (discountChanged) {
+    const now = jobDiscountOf(result);
+    changes.push(now > 0 ? `🏷 Discount ${rm0(now)}` : '🏷 Discount removed');
+  }
+  const t = result.totals;
   const text = [
-    `Change → draft v${opts.version ?? 2} · ${spec.title}`,
-    summary,
+    `✏️ Quote v${opts.version ?? 2} — ${headline(spec)}`,
+    ...(summary ? [`“${summary}”`] : []),
     '',
-    ...(datesChanged ? [`Date: ${diff.dates.show_before.join(', ') || '-'} → ${diff.dates.show_after.join(', ') || '-'}`] : []),
-    ...(rehearsalChanged ? [`Rehearsal days: ${diff.dates.rehearsal_before.length} → ${diff.dates.rehearsal_after.length}`] : []),
-    ...lines,
-    ...(discountChanged ? [discountAfter > 0 ? `🏷 Discount now ${formatRM(discountAfter)}` : '🏷 Discount removed'] : []),
+    'What changed:',
+    ...(changes.length ? changes.slice(0, 10) : [total.delta === 0 ? '• Same as the approved quote' : '• Prices only']),
+    ...(changes.length > 10 ? [`…and ${changes.length - 10} more (tap Full price list)`] : []),
     '',
-    money('subtotal_sen', 'Subtotal'),
-    money('tax_sen', 'SST'),
-    money('total_sen', 'Total'),
-    money('deposit_required_sen', 'Deposit required'),
-    `Paid so far: ${formatRM(result.totals.amount_paid_sen)}`,
-    // with money already received, "before → after" would compare unlike balances
-    result.totals.amount_paid_sen > 0 ? `Balance due now: ${formatRM(result.totals.balance_due_sen)}` : money('balance_due_sen', 'Balance due'),
-    ...(opts.plan?.length ? ['', ...opts.plan] : []),
-    ...(gear.length ? ['', 'Gear:', ...gear] : []),
-    ...(crew.length ? ['', 'Crew:', ...crew] : []),
-    ...(alerts.length ? ['', ...alerts] : []),
-    ...(opts.notApplied?.length ? ['', `Not applied (please confirm): ${opts.notApplied.join('; ')}`] : []),
+    `💰 Total ${formatRM(total.before)} → ${formatRM(total.after)} (${signed(total.delta)})`,
+    ...(t.amount_paid_sen > 0
+      ? [`💵 Already paid ${formatRM(t.amount_paid_sen)} · still to collect ${formatRM(t.balance_due_sen)}`]
+      : [`🔒 Deposit to lock the date: ${formatRM(t.deposit_required_sen)}`]),
+    ...shortageBlock(result),
+    ...gapBlock(result),
+    ...(opts.notApplied?.length ? ['', `I wasn't sure about: ${opts.notApplied.join('; ')} — please say it again if needed.`] : []),
   ].join('\n');
-
   return { text: clip(text), replyMarkup: cardButtons(result, opts) };
+}
+
+/** Every line with its price, for the "Full price list" button. */
+export function formatFullList(spec: JobSpec, result: QuoteResult, version: number, plan: string[], labels: Record<string, string> = {}): string {
+  const t = result.totals;
+  const byCat = new Map<string, QuoteResult['lines']>();
+  for (const l of result.lines) byCat.set(l.category, [...(byCat.get(l.category) ?? []), l]);
+  const body: string[] = [];
+  for (const [cat, lines] of byCat) {
+    body.push('', `${labels[cat] ?? cat.charAt(0).toUpperCase() + cat.slice(1)}`);
+    for (const l of lines) {
+      const qty = l.kind === 'item' ? ` × ${l.quantity}${l.unit_label && !['pcs', 'package', 'job'].includes(l.unit_label) ? ` ${l.unit_label}` : ''}${l.days && l.days > 1 ? `, ${l.days} days` : ''}` : '';
+      body.push(`• ${l.name}${qty} — ${formatRM(l.amount_sen)}`);
+    }
+  }
+  return clip([
+    `📄 Quote v${version} — ${spec.title}`,
+    ...body,
+    '',
+    `Subtotal ${formatRM(t.subtotal_sen)}`,
+    ...t.tax_lines.map((x) => `${x.label} ${(x.rate_bps / 100).toFixed(0)}% ${formatRM(x.tax_sen)}`),
+    `Total ${formatRM(t.total_sen)}`,
+    ...(plan.length ? ['', 'Payment plan:', ...plan] : []),
+  ].join('\n'));
 }
 
 /** Ack message (bilingual, < 3 s target). */

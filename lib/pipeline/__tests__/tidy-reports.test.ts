@@ -94,3 +94,12 @@ describe('misheard venues', () => {
     expect(tidySpec(spec({ venue: { label: 'Grand Hall', city: null } }), catalogue, 'x', '2026-12-05', venues).venue?.label).toBe('Grand Hall');
   });
 });
+
+describe('the voice note the owner actually sent', () => {
+  it('drops "bro insurance company one dinner at mytech" and "around thousand five hundred baht"', () => {
+    const lines = ['bro insurance company one dinner at mytech', 'around thousand five hundred baht', 'they want a laser show'].map((t) => line(null, t));
+    const out = tidySpec(spec({ lines, pax: 1500, venue: { label: 'Mytech', city: null } }), catalogue, 'x', '2026-12-05', [{ label: 'MITEC', aliases: ['mytech'] }]);
+    expect(out.lines.map((l) => l.free_text)).toEqual(['they want a laser show']);
+    expect(out.venue?.label).toBe('MITEC');
+  });
+});

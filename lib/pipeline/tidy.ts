@@ -15,7 +15,7 @@ const ONLY_PAX = /^(dalam|lebih kurang|around|about|for|untuk|nak|ada)?\s*\d[\d,
 /** a date written into the words ("19th of December", "14hb Dis", "20/01/2027") */
 const HAS_DATE = /\b\d{1,2}(st|nd|rd|th|hb)?\s*(of\s+)?(jan|feb|mar|mac|apr|may|mei|jun|jul|aug|ogo|sep|oct|okt|nov|dec|dis)[a-z]*\b|\b20\d\d\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i;
 /** a spoken head count, including how speech recognition mangles "pax" */
-const HEAD_COUNT = /\b(\d[\d,]*|hundred|thousand|ratus|ribu)\s*(pax|pecks|packs|orang|people|guests|heads|tetamu)\b/i;
+const HEAD_COUNT = /\b(\d[\d,]*|hundred|thousand|ratus|ribu)\s*(pax|pecks|packs|pack|pass|paks|bucks|baht|bath|orang|people|guests|heads|tetamu)\b/i;
 const ONLY_ASKING = /^(berapa|how much|quote|quotation|price|harga)( please| bro| boss)?\W*$/i;
 const SETUP_DAY = /\b(set\s?-?up|rehearsal|raptai|load\s?-?in)\b/i;
 
@@ -56,7 +56,12 @@ export function snapVenue(spec: JobSpec, venues: KnownVenue[]): JobSpec {
 }
 
 export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string, messageDate: string, venues: KnownVenue[] = []): JobSpec {
+  const heardVenue = spec.venue?.label ?? '';
   spec = snapVenue(spec, venues);
+  // every way this venue may appear in the words: as heard, as corrected, and its known mishearings
+  const venueNames = [heardVenue, spec.venue?.label ?? '', ...(venues.find((v) => v.label === spec.venue?.label)?.aliases ?? [])]
+    .map((v) => v.split(',')[0]!.trim().toLowerCase())
+    .filter((v) => v.length >= 4);
   const invented = spec.show_dates.length === 1 && spec.show_dates[0] === messageDate && !SAYS_TODAY.test(transcript) && !transcript.includes(messageDate);
   const opening = transcript.trim().toLowerCase();
   // not requests: a head count, "how much?", or the note's own opening sentence echoed back
@@ -65,9 +70,12 @@ export function tidySpec(spec: JobSpec, catalogue: Catalogue, transcript: string
     const text = l.free_text.trim();
     const echo = text.length >= 30 && opening.startsWith(text.toLowerCase()) && /\b(pax|orang|20\d\d)\b/i.test(text);
     // an unmatched phrase with no quantity that carries the date or head count is context, not an item
-    const venue = spec.venue?.label.split(',')[0]!.trim().toLowerCase() ?? '';
-    const namesVenue = venue.length >= 4 && text.toLowerCase().includes(venue) && text.split(/\s+/).length >= 5;
-    const context = l.quantity === null && (HAS_DATE.test(text) || HEAD_COUNT.test(text) || namesVenue);
+    const words = text.split(/\s+/).length;
+    const namesVenue = words >= 3 && venueNames.some((v) => text.toLowerCase().includes(v));
+    const bigNumber = spec.pax !== null && /\b(\d{3,}|\d{1,3},\d{3}|hundred|thousand|ratus|ribu)\b/i.test(text) && words <= 7;
+    // "insurance company one dinner", "majlis kahwin": who and what the event is, not gear
+    const describesEvent = words >= 3 && /\b(dinner|event|majlis|function|launch|wedding|kahwin|conference|seminar|company|syarikat|client|gala|party|annual|insurance|bank)\b/i.test(text);
+    const context = l.quantity === null && (HAS_DATE.test(text) || HEAD_COUNT.test(text) || namesVenue || bigNumber || describesEvent);
     return ONLY_PAX.test(text) || ONLY_ASKING.test(text) || echo || context;
   };
   // a package listed twice is the same package heard twice
@@ -139,17 +147,17 @@ export function questionText(amb: Ambiguity, spec: JobSpec): string {
   const said = line ? `"${line.free_text}"` : 'this';
   switch (amb.code) {
     case 'MISSING_SHOW_DATES':
-      return 'Bila tarikh majlis? / When is the event date?';
+      return 'What date is the event?';
     case 'MISSING_PAX':
-      return 'Berapa pax? / How many pax?';
+      return 'How many pax?';
     case 'MISSING_SIZE':
-      return `${said}: saiz yang mana? / Which size?`;
+      return `${said} — which size?`;
     case 'MISSING_QUANTITY':
-      return `${said}: berapa unit? / How many?`;
+      return `${said} — how many?`;
     case 'ITEM_AMBIGUOUS':
-      return `${said}: item yang mana? / Which item did they mean?`;
+      return `For ${said} — which item did they mean?`;
     case 'UNKNOWN_ITEM':
-      return `${said} tiada dalam rate card. / Not in your rate card — pick the closest, or skip.`;
+      return `I heard ${said} but it's not on your rate card. Pick the closest item, or skip it.`;
     default:
       return `${said}: boleh sahkan? / Please confirm.`;
   }

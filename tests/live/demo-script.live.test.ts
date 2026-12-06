@@ -96,12 +96,15 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       await voice(process.env.LIVE_A!);
       const first = await untilDraft();
       console.log(`QUESTIONS ON NOTE A: ${first.asked}`);
-      expect(first.draft.text).toContain('2026-12-19');
-      expect(first.draft.text).toMatch(/Kara II/);
-      expect(first.draft.text).toMatch(/LED wall P3\.9 × 21 sqm/);
-      expect(first.draft.text).toMatch(/Moving head spot × 6/);
-      expect(first.draft.text).toMatch(/Wireless handheld mic.*× 4/);
-      expect(first.draft.text).toMatch(/call LightWave/);
+      expect(first.draft.text).toContain('Sat 19 Dec');
+      expect(first.draft.text).toMatch(/Kara II element: need 12 more/);
+      expect(first.draft.text).toMatch(/Call LightWave/);
+      expect(first.draft.text.split('\n').length).toBeLessThan(26);
+      const full = await tap(first.draft.buttons.find((b) => b.data.startsWith('ls:'))!.data);
+      expect(full.text).toMatch(/LED wall P3\.9 × 21 sqm/);
+      expect(full.text).toMatch(/Moving head spot × 6/);
+      expect(full.text).toMatch(/Wireless handheld mic.*× 4/);
+      expect(full.text).toContain('Payment plan:');
 
       await tap(first.approve);
       const pdf = sent.filter((s) => s.kind === 'doc').at(-1)!;
@@ -115,9 +118,9 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       await voice(process.env.LIVE_B!, { reply_to_message: { message_id: pdf.id } });
       const second = await untilDraft();
       console.log(`QUESTIONS ON NOTE B: ${second.asked}`);
-      expect(second.draft.text).toMatch(/Wireless handheld mic.*→/);
-      expect(second.draft.text).toMatch(/Rehearsal days: 0 → 1/);
-      expect(second.draft.text).toContain('Balance due now');
+      expect(second.draft.text).toMatch(/Wireless handheld mic.* 4 → 6/);
+      expect(second.draft.text).toMatch(/Setup days 0 → 1/);
+      expect(second.draft.text).toContain('still to collect');
       await tap(second.approve);
       expect(sent.filter((s) => s.kind === 'doc')).toHaveLength(2);
 
@@ -125,8 +128,8 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       const pdf2 = sent.filter((x) => x.kind === 'doc').at(-1)!;
       await say({ text: 'Client minta diskaun RM2000, boleh?', reply_to_message: { message_id: pdf2.id } });
       const disc = await untilDraft();
-      expect(disc.draft.text).toMatch(/Discount now RM2,000\.00/);
-      expect(disc.draft.text).toMatch(/Subtotal: RM40,700\.00 → RM38,700\.00/);
+      expect(disc.draft.text).toMatch(/🏷 Discount RM2,000/);
+      expect(disc.draft.text).toMatch(/Total RM43,337\.20 → RM41,207\.61 \(−RM2,130\)/);
       await tap(disc.approve);
       expect(sent.filter((x) => x.kind === 'doc')).toHaveLength(3);
       expect(first.draft.text).toContain('MITEC');
@@ -161,11 +164,14 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       const trim = second.draft.buttons.find((b) => b.data.startsWith('rq:') && b.label.includes('Moving head'));
       expect(trim, 'trim button for moving heads').toBeTruthy();
       const trimmed = await tap(trim!.data);
-      expect(trimmed.text).toMatch(/Moving head spot RM[\d,.]+ → RM/);
+      expect(trimmed.text).toMatch(/Moving head spot 6 → 4/);
+      expect(trimmed.text).not.toMatch(/Kara II line array package ·/);
       const undo = trimmed.buttons.find((b) => b.data.startsWith('rv:'))!;
       const undone = await tap(undo.data);
       expect(undone.text).toContain('Change undone');
-      expect(undone.text).toMatch(/Total: RM[\d,.]+ → RM42,862\.32|Total: RM[\d,.]+ → RM[\d,.]+/);
+      expect(undone.text).toContain('RM41,207.61');
+      expect(undone.text).toMatch(/💰 Total RM[\d,.]+ → RM[\d,.]+/);
+      expect(undone.text).toContain('Same as the approved quote');
 
       // job card and running log
       const jobs = await say({ text: '📋 My jobs' });

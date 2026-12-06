@@ -113,7 +113,8 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
         ? await getAdminClient().from('rate_item_inventory').select('inventory_items!inner(code), rate_items!inner(code)').eq('workspace_id', workspaceId).eq('basis', 'quantity').eq('qty_per', 1).in('rate_items.code', codes)
         : { data: [] };
       const trimmable = ((links ?? []) as unknown as { inventory_items: { code: string } }[]).map((l) => l.inventory_items.code);
-      const opts = { trimmable, version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan, undo: Boolean(outcome.diff) && outcome.version > 1 };
+      const categoryLabels = Object.fromEntries(((config as { categories?: { key: string; label: string }[] }).categories ?? []).map((c) => [c.key, c.label]));
+      const opts = { categoryLabels, trimmable, version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan, undo: Boolean(outcome.diff) && outcome.version > 1 };
       const card = outcome.diff
         ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? outcome.diff.summary, opts)
         : formatDraftMessage(outcome.spec, outcome.result, outcome.spec.client_label ?? 'Client', opts);
@@ -122,7 +123,7 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
     }
     case 'question': {
       const q = formatQuestionMessage(outcome.question);
-      await sendJobMessage(api, chatId, workspaceId, outcome.jobId, `❓ ${outcome.title}\n${q.text}\n\n(Tap, or reply with your answer)`, q.replyMarkup);
+      await sendJobMessage(api, chatId, workspaceId, outcome.jobId, `❓ Quick question about ${outcome.title}\n\n${q.text}\n\nTap an answer, or reply to this message.`, q.replyMarkup);
       return;
     }
     case 'ask_target': {
@@ -163,7 +164,7 @@ async function questionBeingAnswered(task: InboundTask): Promise<string | null> 
   const db = getAdminClient();
   let query = db.from('questions').select('id').eq('workspace_id', task.workspaceId).eq('status', 'open');
   if (task.replyJobId) query = query.eq('job_id', task.replyJobId);
-  else if (task.text && !task.forwarded) query = query.gte('created_at', new Date(Date.now() - 2 * 3600 * 1000).toISOString());
+  else if (task.text && !task.forwarded && task.text.trim().length <= 80) query = query.gte('created_at', new Date(Date.now() - 2 * 3600 * 1000).toISOString());
   else return null;
   const { data } = await query.order('created_at', { ascending: false }).limit(1);
   return (data as { id: string }[] | null)?.[0]?.id ?? null;
