@@ -131,7 +131,11 @@ async function load(events: SyntheticEvent[], ownerEmail: string): Promise<void>
   const mine = must(await db.from('telegram_links').select('user_id, telegram_user_id, chat_id, active').eq('user_id', owner), 'own links') ?? [];
   if (mine.length) must(await db.from('telegram_links').update({ workspace_id: ws }).eq('user_id', owner), 'move link');
   const restore = keepLinks.filter((l) => l.user_id !== owner);
-  if (restore.length) must(await db.from('telegram_links').insert(restore.map((l) => ({ ...l, workspace_id: ws }))), 'restore links');
+  if (restore.length) {
+    must(await db.from('telegram_links').insert(restore.map((l) => ({ ...l, workspace_id: ws }))), 'restore links');
+    // everyone who had joined the demo keeps access after a reset
+    must(await db.from('memberships').upsert(restore.map((l) => ({ workspace_id: ws, user_id: l.user_id, role: 'owner', is_team: false })), { onConflict: 'workspace_id,user_id' }), 'restore members');
+  }
 
   const card = (must(await db.from('rate_cards').insert({ workspace_id: ws, name: 'Synthetic rate card 2026', version: 1, is_active: true }).select('id').single(), 'card') as { id: string }).id;
 

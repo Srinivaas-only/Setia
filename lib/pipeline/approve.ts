@@ -11,15 +11,14 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AIProvider } from '@/lib/ai/provider';
-import { draftReply, fillReplyPlaceholders } from '@/lib/ai/reply';
 import { logEvent } from '@/lib/db/events';
 import { eventSource } from '@/lib/db/source-tag';
-import { diffQuotes } from '@/lib/engine/diff';
+import { diffQuotes, type QuoteDiff } from '@/lib/engine/diff';
 import type { QuoteResult } from '@/lib/engine/types';
 import { JobSpec as JobSpecSchema, type JobSpec } from '@/lib/domain/jobspec';
 import { publicEnv } from '@/lib/env';
 import { renderQuotePdf } from '@/lib/pdf/render';
-import { paymentPlan, planLines, type PaymentStage } from './reports';
+import { clientReply, type Stage } from './client-reply';
 import { loadContext, paymentsFor, priceSpec, type Actor, type Channel } from './service';
 
 export type ApproveResult =
@@ -152,44 +151,28 @@ export async function approveVersion(
   const publicUrl = `${appUrl}/q/${token}`;
   const source = eventSource({ isSandbox: false, isDemoWorkspace: Boolean(ws.is_demo), actorIsTeam: input.actor.isTeam, revoiced: false });
 
-  let diffSummary = '';
+  // what changed since the version the client last saw
+  let diff: QuoteDiff | null = null;
   if (job.approved_version_id) {
     const { data: prev } = await db.from('quote_versions').select('snapshot').eq('id', job.approved_version_id).maybeSingle();
-    if (prev) diffSummary = diffQuotes((prev as { snapshot: QuoteResult }).snapshot, version.snapshot).summary;
+    if (prev) diff = diffQuotes((prev as { snapshot: QuoteResult }).snapshot, version.snapshot);
   }
 
-  // the client reply names what they get, not the internal costing (meals, crew)
-  const gear = version.snapshot.gear_list.map((g) => g.name);
-  const items = (gear.length ? gear : version.snapshot.lines.filter((l) => l.kind === 'item').map((l) => l.name)).join(', ');
-  const tone = (ws.tone ?? {}) as { sample_replies?: string[]; sign_off?: string; default_language?: 'ms' | 'en' | 'mixed' };
-  const reply = await draftReply(
-    {
-      workspace_name: ws.name,
-      owner_role_label: 'the owner',
-      reply_language: tone.default_language ?? spec.language,
-      kind: job.approved_version_id ? 'revised_quote' : 'new_quote',
-      tone_samples: tone.sample_replies ?? [],
-      sign_off: tone.sign_off ?? '',
-      job_title: spec.title,
-      items_plain: items,
-      assumptions: spec.assumptions,
-      diff_summary: diffSummary,
-    },
-    deps.llm,
-  );
   const t = version.snapshot.totals;
-  const config = (ws.config ?? {}) as { payment_schedule?: PaymentStage[]; lock_date_on?: string };
-  const plan = planLines(paymentPlan(t.total_sen, t.deposit_required_sen, config.payment_schedule));
-  const filled = fillReplyPlaceholders(reply.draft, {
-    total_sen: t.total_sen,
-    deposit_sen: t.deposit_required_sen,
-    balance_sen: t.balance_due_sen,
+  const tone = (ws.tone ?? {}) as { sign_off?: string };
+  const config = (ws.config ?? {}) as { payment_schedule?: Stage[]; lock_date_on?: string; categories?: { key: string; label: string }[] };
+  const replyDraft = clientReply({
+    company: ws.name.replace(/\s*\(demo data\)\s*$/i, ''),
+    ...(tone.sign_off ? { signOff: tone.sign_off } : {}),
+    spec,
+    result: version.snapshot,
     version: version.version,
-    event_date_human: humanDates(spec.show_dates),
-    quote_link: publicUrl,
-    items_plain: items,
+    link: publicUrl,
+    ...(config.payment_schedule ? { stages: config.payment_schedule } : {}),
+    categoryLabels: Object.fromEntries((config.categories ?? []).map((c) => [c.key, c.label])),
+    diff,
   });
-  const replyDraft = plan.length ? `${filled}\n\nPayment plan:\n${plan.join('\n')}` : filled;
+  void deps.llm;
 
   // PDF failure never blocks approval; it re-renders on demand
   let pdfBytes: Uint8Array | null = null;

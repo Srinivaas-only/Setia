@@ -105,7 +105,7 @@ function cardButtons(result: QuoteResult, opts: CardOptions): { inline_keyboard:
       const worst = result.capacity!.rows.filter((r) => r.inventory_code === i.inventory_code).sort((a, b) => b.shortfall - a.shortfall)[0]!;
       const free = Math.max(0, worst.needed - worst.shortfall);
       const cb = `rq:${opts.jobId}:${i.inventory_code}`;
-      if (new TextEncoder().encode(cb).length <= 64) rows.push([{ text: `📉 Use only the ${free} free ${i.name}`.slice(0, 60), callback_data: cb }]);
+      if (new TextEncoder().encode(cb).length <= 64) rows.push([{ text: `📉 Quote only the ${free} free (${i.name})`.slice(0, 60), callback_data: cb }]);
     }
     const middle: InlineButton[] = [];
     if (opts.versionId) middle.push({ text: '📄 Full price list', callback_data: `ls:${opts.versionId}` });
@@ -130,7 +130,9 @@ function shortageBlock(result: QuoteResult): string[] {
   const ranked = [...who.entries()].sort((a, b) => b[1] - a[1]);
   const call = ranked.length === 0
     ? 'No sub-rent source on file for these.'
-    : ranked.length === 1 ? `Call ${ranked[0]![0]} — they can cover it.` : `Call ${ranked[0]![0]} first (${ranked[0]![1]} of ${short.length}), then ${ranked.slice(1).map(([n]) => n).join(', ')}.`;
+    : ranked.length === 1
+      ? `${ranked[0]![0]} can cover all of it.`
+      : `${ranked[0]![0]} can cover ${ranked[0]![1]} of these; ${ranked.slice(1).map(([n, k]) => `${n} the other ${k === 1 ? 'one' : k}`).join(', ')}.`;
   return ['', `⚠️ Not enough gear on ${days} — other jobs have it:`, ...lines, `→ ${call}`];
 }
 
@@ -201,7 +203,12 @@ export function formatDiffMessage(
   const setupAfter = diff.dates.rehearsal_after.length;
   if (setupBefore !== setupAfter) {
     const setupCost = diff.lines.filter((l) => (l.after ?? l.before)!.kind === 'rehearsal').reduce((n, l) => n + l.amount_delta_sen, 0);
-    changes.push(`${setupAfter > setupBefore ? '➕' : '➖'} Setup days ${setupBefore} → ${setupAfter}${setupAfter ? ` (${diff.dates.rehearsal_after.map(prettyDay).join(', ')})` : ''} · ${signed(setupCost)}`);
+    const added = diff.dates.rehearsal_after.filter((d) => !diff.dates.rehearsal_before.includes(d));
+    changes.push(
+      setupAfter > setupBefore
+        ? `➕ ${setupAfter - setupBefore === 1 ? 'Setup day' : `${setupAfter - setupBefore} setup days`}${added.length ? ` ${added.map(prettyDay).join(', ')}` : ''} · ${signed(setupCost)}`
+        : `➖ ${setupBefore - setupAfter === 1 ? 'One setup day' : `${setupBefore - setupAfter} setup days`} removed · ${signed(setupCost)}`,
+    );
   }
   // a discount change touches every line; show it once instead
   const onlyRepriced = (l: QuoteDiff['lines'][number]) => l.change === 'changed' && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen' || f === 'days');
@@ -224,13 +231,14 @@ export function formatDiffMessage(
   const t = result.totals;
   const text = [
     `✏️ Quote v${opts.version ?? 2} — ${headline(spec)}`,
-    ...(summary ? [`“${summary}”`] : []),
+    // the card calls them setup days; the AI's summary sometimes says "rehearsal"
+    ...(summary ? [`“${summary.replace(/\brehearsal\b/gi, 'setup').replace(/\s*\.\s*$/, '')}”`] : []),
     '',
     'What changed:',
-    ...(changes.length ? changes.slice(0, 10) : [total.delta === 0 ? '• Same as the approved quote' : '• Prices only']),
+    ...(changes.length ? changes.slice(0, 10) : [total.delta === 0 ? '• Nothing — back to the quote the client already has' : '• Prices only']),
     ...(changes.length > 10 ? [`…and ${changes.length - 10} more (tap Full price list)`] : []),
     '',
-    `💰 Total ${formatRM(total.before)} → ${formatRM(total.after)} (${signed(total.delta)})`,
+    total.delta === 0 ? `💰 Total ${formatRM(total.after)} (unchanged)` : `💰 Total ${formatRM(total.before)} → ${formatRM(total.after)} (${signed(total.delta)})`,
     ...(t.amount_paid_sen > 0
       ? [`💵 Already paid ${formatRM(t.amount_paid_sen)} · still to collect ${formatRM(t.balance_due_sen)}`]
       : [`🔒 Deposit to lock the date: ${formatRM(t.deposit_required_sen)}`]),
@@ -286,7 +294,8 @@ export function formatQuestionMessage(question: { question: string; options: { i
   const rows = question.options.map((o) => {
     const cb = `qa:${question.id}:${o.id}`;
     if (new TextEncoder().encode(cb).length > 64) throw new Error('callback_data exceeds 64 bytes');
-    return [{ text: o.label.slice(0, 60), callback_data: cb }];
+    // "Moving head spot (LX-SPOT)" → "Moving head spot": codes are for the system, not the owner
+    return [{ text: o.label.replace(/\s*\([A-Z0-9-]{2,24}\)\s*$/, '').slice(0, 60), callback_data: cb }];
   });
   return { text: question.question, replyMarkup: { inline_keyboard: rows } };
 }

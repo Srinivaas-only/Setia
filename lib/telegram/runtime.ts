@@ -17,7 +17,8 @@ import { availabilityReport, moneyReport, outReport, parseDay, paymentPlan, plan
 import { answerQuestion, applyChange, startFromTranscript, startNote, type Actor, type Outcome } from '@/lib/pipeline/service';
 import { redact } from '@/lib/privacy/redact';
 import { handleCallback, type CallbackDeps } from './callbacks';
-import { handleMenuCallback, handleMenuMessage, isMenuCallback, showHelp, showPulse, type MenuContext } from './menu';
+import { joinOpenDemo, welcome } from './open-demo';
+import { handleMenuCallback, handleMenuMessage, isMenuCallback, menuKeyboard, showHelp, showPulse, type MenuContext } from './menu';
 import { formatDiffMessage, formatDraftMessage, formatQuestionMessage, linkInstructions, normaliseMime, type AudioShape } from './format';
 import { handleUpdate, recordOutbound, type HandlerDeps, type InboundTask, type TgUpdate } from './handlers';
 
@@ -128,15 +129,15 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
     }
     case 'ask_target': {
       const rows = outcome.candidates.map((c, i) => [{ text: c.title.slice(0, 60), callback_data: `jt:${outcome.runId}:${i}` }]);
-      rows.push([{ text: '➕ Job baru / New job', callback_data: `jt:${outcome.runId}:n` }]);
-      await api.sendMessage(chatId, 'Ini perubahan untuk job yang mana? / Which job is this change for?', { reply_markup: { inline_keyboard: rows } });
+      rows.push([{ text: '➕ No — it’s a new job', callback_data: `jt:${outcome.runId}:n` }]);
+      await api.sendMessage(chatId, 'This sounds like a change to an existing job. Which one?', { reply_markup: { inline_keyboard: rows } });
       return;
     }
     case 'no_rate_card':
       await api.sendMessage(chatId, `${NO_RATE_CARD}\n${appUrl}/console/ratecard`);
       return;
     case 'failed':
-      await api.sendMessage(chatId, `${outcome.message_ms}\n${outcome.message}`);
+      await api.sendMessage(chatId, outcome.message);
   }
 }
 
@@ -263,7 +264,6 @@ function callbackDeps(api: Api, chatId: number): CallbackDeps {
       } else {
         await api.sendMessage(chatId, 'PDF belum siap — buka di console. / The PDF failed to render — open it in the console.');
       }
-      if (result.publicUrl) await api.sendMessage(chatId, result.publicUrl);
       return 'handled';
     },
     answerQuestion: async (questionId, optionId) => {
@@ -313,8 +313,9 @@ function callbackDeps(api: Api, chatId: number): CallbackDeps {
   };
 }
 
-function menuContext(api: Api, chatId: number, link: Link): MenuContext {
+function menuContext(api: Api, chatId: number, link: Link, name?: string): MenuContext {
   return {
+    ...(name ? { name } : {}),
     api,
     chatId,
     workspaceId: link.workspaceId,
@@ -327,6 +328,27 @@ function menuContext(api: Api, chatId: number, link: Link): MenuContext {
 /** Entry point for the webhook. */
 export async function dispatchUpdate(api: Api, update: unknown): Promise<string> {
   const u = update as TgUpdate;
+  // open demo: a stranger is joined to the demo company on their first message or tap
+  const first = u.message ?? null;
+  const chat = first?.chat.id ?? u.callback_query?.message?.chat.id;
+  const sender = first?.from?.id ?? (u.callback_query as { from?: { id: number } } | undefined)?.from?.id ?? chat;
+  if (chat !== undefined && sender !== undefined && !(first?.text && /^\/start\s+\d/.test(first.text)) && !(await linkFor(chat))) {
+    const name = (first?.from as { first_name?: string } | undefined)?.first_name ?? 'there';
+    const company = await joinOpenDemo(chat, sender, name);
+    if (company) {
+      const link = await linkFor(chat);
+      if (link) {
+        const c = menuContext(api, chat, link, name);
+        await api.sendMessage(chat, welcome(name, company), { reply_markup: menuKeyboard as never });
+        // a greeting or /start just gets the tour; anything else is processed as normal
+        if (!first?.text || /^(\/start|hi+|hello|hey|hai|salam|menu)(\s|[!.?]|$)/i.test(first.text.trim()) || u.callback_query) {
+          await showPulse(c);
+          if (u.callback_query) await api.answerCallbackQuery(u.callback_query.id).catch(() => {});
+          return 'joined_demo';
+        }
+      }
+    }
+  }
   if (u.callback_query) {
     const chatId = u.callback_query.message?.chat.id;
     if (chatId === undefined) return 'no_chat';
@@ -347,7 +369,7 @@ export async function dispatchUpdate(api: Api, update: unknown): Promise<string>
   if (msg?.text) {
     const link = await linkFor(msg.chat.id);
     // "/start 123456" is linking, handled below; everything else may be a menu tap
-    if (link && !/^\/start\s+\d/.test(msg.text) && (await handleMenuMessage(menuContext(api, msg.chat.id, link), msg.text, msg.reply_to_message?.text, msg.forward_origin !== undefined))) {
+    if (link && !/^\/start\s+\d/.test(msg.text) && (await handleMenuMessage(menuContext(api, msg.chat.id, link, (msg.from as { first_name?: string } | undefined)?.first_name), msg.text, msg.reply_to_message?.text, msg.forward_origin !== undefined))) {
       return 'menu';
     }
   }

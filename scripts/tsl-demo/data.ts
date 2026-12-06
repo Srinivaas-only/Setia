@@ -363,9 +363,9 @@ export const CONFIG = {
   },
   baseline: null,
   payment_schedule: [
-    { label: 'Deposit (locks date)', bps: 5000 },
-    { label: 'After setup', bps: 3000 },
-    { label: 'After event (5-7 days)', bps: 2000 },
+    { label: 'Deposit (locks date)', bps: 5000, client_label: 'deposit to confirm your date' },
+    { label: 'After setup', bps: 3000, client_label: 'after setup, before the event starts' },
+    { label: 'After event (5-7 days)', bps: 2000, client_label: 'within 7 days after the event' },
   ],
   lock_date_on: 'deposit',
   venues: VENUES.map((v) => ({ ...v, aliases: VENUE_ALIASES[v.label] ?? [] })),
@@ -374,7 +374,7 @@ export const CONFIG = {
 
 export const TONE = {
   default_language: 'mixed',
-  sign_off: 'Thanks boss — Team Sound & Light',
+  sign_off: 'Warm regards,\nTeam Sound & Light',
   mirror_client_language: true,
   sample_replies: [
     'Hi boss, thanks for the enquiry. Here is our costing, shout if you want to tweak anything.',

@@ -87,32 +87,35 @@ async function onDay(db: SupabaseClient, workspaceId: string, day: string) {
   return { bookings, allocs, stock };
 }
 
+/** Booking labels carry an anonymised client tag ("… (Client D)"); the owner doesn't need it in a summary. */
+export const cleanLabel = (label: string): string => label.replace(/\s*\(Client [A-Z]{1,2}\d{0,3}\)\s*$/, '');
+const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+const whole = (sen: number): string => `RM${Math.round(sen / 100).toLocaleString('en-US')}`;
+
 export async function availabilityReport(db: SupabaseClient, workspaceId: string, day: string, filter = ''): Promise<string> {
   const { bookings, allocs, stock } = await onDay(db, workspaceId, day);
   if (stock.length === 0) return 'No equipment list yet.';
-  const firm = new Set(bookings.filter((b) => b.status === 'confirmed').map((b) => b.id));
   const usage = stock.map((s) => {
-    const mine = allocs.filter((a) => a.inventory_item_id === s.id);
-    const confirmed = mine.filter((a) => firm.has(a.booking_id)).reduce((n, a) => n + a.quantity, 0);
-    const held = mine.reduce((n, a) => n + a.quantity, 0) - confirmed;
-    return { ...s, confirmed, held, free: s.quantity_owned - confirmed - held };
+    const booked = allocs.filter((a) => a.inventory_item_id === s.id).reduce((n, a) => n + a.quantity, 0);
+    return { ...s, booked, free: s.quantity_owned - booked };
   });
   const wanted = filter.trim().toLowerCase();
   const shown = usage
-    .filter((u) => (wanted ? `${u.code} ${u.name}`.toLowerCase().includes(wanted) : u.confirmed + u.held > 0))
-    .sort((a, b) => a.free / Math.max(1, a.quantity_owned) - b.free / Math.max(1, b.quantity_owned))
-    .slice(0, 25);
+    .filter((u) => (wanted ? `${u.code} ${u.name}`.toLowerCase().includes(wanted) : u.booked > 0))
+    .sort((a, b) => a.free / Math.max(1, a.quantity_owned) - b.free / Math.max(1, b.quantity_owned));
   const line = (u: (typeof usage)[number]): string => {
-    const mark = u.free <= 0 ? '🔴' : u.free / u.quantity_owned < 0.3 ? '🟠' : '🟢';
-    const held = u.held ? `, ${u.held} on hold` : '';
-    const fallback = u.free <= 0 && u.subrent_label ? ` → ask ${u.subrent_label}` : '';
-    return `${mark} ${u.name}: ${Math.max(0, u.free)} free of ${u.quantity_owned} (${u.confirmed} confirmed${held})${fallback}`;
+    if (u.free < 0) return `🔴 ${u.name}: overbooked by ${-u.free} — you own ${u.quantity_owned}${u.subrent_label ? `, get ${-u.free} from ${u.subrent_label}` : ''}`;
+    if (u.free === 0) return `🔴 ${u.name}: none left (all ${u.quantity_owned} booked)${u.subrent_label ? ` — ask ${u.subrent_label}` : ''}`;
+    const mark = u.free / u.quantity_owned < 0.3 ? '🟠' : '🟢';
+    return `${mark} ${u.name}: ${u.free} of ${u.quantity_owned} free`;
   };
+  const jobs = bookings.map((b) => `${cleanLabel(b.label)}${b.status === 'tentative' ? ' (not confirmed yet)' : ''}`);
   return [
-    `Gear on ${humanDay(day)} ${day.slice(0, 4)}`,
-    bookings.length ? `${bookings.length} booking(s): ${bookings.map((b) => `${b.label}${b.status === 'tentative' ? ' [hold]' : ''}`).join('; ')}` : 'No bookings — everything is free.',
+    `📅 ${humanDay(day)} ${day.slice(0, 4)}`,
+    bookings.length ? `${count(bookings.length, 'job')} booked: ${jobs.join('; ')}` : 'Nothing booked — all your gear is free.',
     '',
-    ...(shown.length ? shown.map(line) : [wanted ? `Nothing matches "${filter}".` : '']),
+    ...(shown.length ? shown.slice(0, 20).map(line) : [wanted ? `I couldn't find "${filter}" in your gear list.` : '']),
+    ...(shown.length > 20 ? [`…and ${count(shown.length - 20, 'more item')} partly booked`] : []),
   ].join('\n').trim();
 }
 
@@ -122,16 +125,16 @@ export async function outReport(db: SupabaseClient, workspaceId: string, today: 
   const names = new Map(now.stock.map((s) => [s.id, s.name]));
   const blocks = firm.map((b) => {
     const gear = now.allocs.filter((a) => a.booking_id === b.id).map((a) => `${a.quantity}× ${names.get(a.inventory_item_id) ?? 'item'}`);
-    return `📦 ${b.label}\n   Due back ${humanDay(addDays(b.end_date, 1))}\n   ${gear.join(', ') || 'no tracked gear'}`;
+    return `📦 ${cleanLabel(b.label)} — back ${humanDay(addDays(b.end_date, 1))}\n   ${gear.join(', ') || 'no tracked gear'}`;
   });
   const next = rows<Booking>(
     await db.from('bookings').select('id, label, start_date, end_date, status').eq('workspace_id', workspaceId).eq('status', 'confirmed').eq('start_date', addDays(today, 1)),
     'tomorrow',
   );
   return [
-    `Out today (${humanDay(today)}): ${firm.length} job(s)`,
-    ...blocks,
-    ...(next.length ? ['', `Pack for tomorrow: ${next.map((b) => b.label).join('; ')}`] : []),
+    firm.length ? `🚚 Out today (${humanDay(today)}): ${count(firm.length, 'job')}` : `🚚 Nothing is out today (${humanDay(today)}).`,
+    ...blocks.flatMap((x) => ['', x]),
+    ...(next.length ? ['', `Pack tonight for tomorrow: ${next.map((b) => cleanLabel(b.label)).join('; ')}`] : []),
   ].join('\n');
 }
 
@@ -166,20 +169,25 @@ export async function moneyReport(db: SupabaseClient, workspaceId: string, today
     return { a, sure: inWeek.filter((j) => j.approved_version_id), maybe: inWeek.filter((j) => !j.approved_version_id) };
   });
   const cash = await cashflow(db, workspaceId, today);
+  const sureTotal = weeks.reduce((n, w) => n + sum(w.sure), 0);
+  const maybeTotal = weeks.reduce((n, w) => n + sum(w.maybe), 0);
   return [
     '💵 Cashflow',
-    `Collected so far: ${formatRM(cash.collected)}`,
-    `Still owed on approved jobs: ${formatRM(cash.owed)} (${cash.owedJobs} job${cash.owedJobs === 1 ? '' : 's'})`,
-    `Quotes not yet approved: ${formatRM(cash.pipeline)} (${cash.pipelineJobs})`,
     '',
-    `Last 7 days: ${formatRM(sum(past))} across ${past.length} event(s)`,
-    `Still to collect from those: ${formatRM(owed)}`,
+    `✅ Collected: ${whole(cash.collected)}`,
+    `⏳ Still owed on confirmed jobs: ${whole(cash.owed)} (${count(cash.owedJobs, 'job')})`,
+    `📝 Quotes waiting for your approval: ${whole(cash.pipeline)} (${count(cash.pipelineJobs, 'quote')})`,
     '',
-    'Next 6 weeks — confirmed · still quoted',
-    ...weeks.map((w) => `From ${humanDay(w.a)}: ${formatRM(sum(w.sure))} (${w.sure.length}) · ${formatRM(sum(w.maybe))} (${w.maybe.length})`),
+    past.length ? `Last 7 days: ${count(past.length, 'event')} worth ${whole(sum(past))}${owed > 0 ? ` — ${whole(owed)} of it still to collect` : ' — all paid'}.` : 'No events in the last 7 days.',
     '',
-    `Confirmed total: ${formatRM(weeks.reduce((n, w) => n + sum(w.sure), 0))}`,
-    `Still quoted: ${formatRM(weeks.reduce((n, w) => n + sum(w.maybe), 0))}`,
+    'Coming up (next 6 weeks):',
+    ...weeks.map((w) => {
+      const sure = w.sure.length ? `${whole(sum(w.sure))} confirmed` : '';
+      const maybe = w.maybe.length ? `${whole(sum(w.maybe))} still quoted` : '';
+      return `• Week of ${humanDay(w.a).replace(/^\w+ /, '')}: ${[sure, maybe].filter(Boolean).join(', ') || 'nothing yet'}`;
+    }),
+    '',
+    `Total coming in: ${whole(sureTotal)} confirmed${maybeTotal ? `, plus ${whole(maybeTotal)} if the open quotes are accepted` : ''}.`,
   ].join('\n');
 }
 
@@ -281,13 +289,13 @@ export async function recordPayment(
   if (after >= deposit) {
     const up = await db.from('bookings').update({ status: 'confirmed' }).eq('job_id', input.jobId).eq('status', 'tentative').select('id');
     if (up.error) throw new Error(`booking confirm: ${up.error.message}`);
-    if ((up.data ?? []).length > 0) lock = '\n🔒 Deposit in — date locked and gear confirmed.';
+    if ((up.data ?? []).length > 0) lock = '\n🔒 Deposit is in — the date and gear are now locked.';
   } else {
     const { data: held } = await db.from('bookings').select('id').eq('job_id', input.jobId).eq('status', 'confirmed').limit(1);
     lock = (held ?? []).length
-      ? `\nDate already locked. Deposit top-up still due: ${formatRM(deposit - after)}.`
-      : `\nDate not locked yet: ${formatRM(deposit - after)} short of the deposit.`;
+      ? `\nThe date is already locked. ${formatRM(deposit - after)} more is needed to cover the new deposit.`
+      : `\nThe date isn't locked yet — ${formatRM(deposit - after)} more is needed for the deposit.`;
   }
   await logEvent(db, { workspaceId: input.workspaceId, type: 'payment.recorded', source: input.source, actorId: input.userId, jobId: input.jobId, payload: { amount_sen: amount } });
-  return `Recorded ${formatRM(amount)} for ${job.title}.\nReceived ${formatRM(after)} of ${formatRM(total)} · balance ${formatRM(total - after)}${lock}`;
+  return `✅ Got it — ${formatRM(amount)} received for ${job.title}.\nPaid so far ${formatRM(after)} of ${formatRM(total)} · still to collect ${formatRM(total - after)}${lock}`;
 }

@@ -74,8 +74,8 @@ export type Outcome =
   | { kind: 'no_rate_card' }
   | { kind: 'failed'; message: string; message_ms: string };
 
-const FREE_OPTION = { id: 'free', label: 'Taip jawapan / Type answer', ops: [] as ChangeOp[] };
-const SKIP_OPTION = { id: 'skip', label: 'Langkau / Skip', ops: [] as ChangeOp[] };
+const FREE_OPTION = { id: 'free', label: '✏️ Let me type it', ops: [] as ChangeOp[] };
+const SKIP_OPTION = { id: 'skip', label: 'Skip for now', ops: [] as ChangeOp[] };
 
 const fail = (message: string, message_ms: string): Outcome => ({ kind: 'failed', message, message_ms });
 

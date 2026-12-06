@@ -13,7 +13,7 @@ import { formatRM, parseRMInput } from '@/lib/engine/money';
 import type { QuoteResult } from '@/lib/engine/types';
 import type { ChangeOp } from '@/lib/domain/ops';
 import {
-  addDays, availabilityReport, humanDay, moneyReport, outReport, parseDay, paymentPlan, planLines, recordPayment,
+  addDays, availabilityReport, cleanLabel, humanDay, moneyReport, outReport, parseDay, paymentPlan, planLines, recordPayment,
   supplierReport, todayIn, workspaceConfig,
 } from '@/lib/pipeline/reports';
 import { serviceDeps } from '@/lib/pipeline/deps';
@@ -67,6 +67,8 @@ export type MenuContext = {
   actor: Actor;
   /** send a message and remember which job it belongs to, so a reply updates that job */
   sendJob: (jobId: string, text: string, replyMarkup?: unknown) => Promise<void>;
+  /** the person's first name, for greetings */
+  name?: string;
   /** show a priced outcome (draft, diff, question) the same way a voice note's result is shown */
   deliver: (outcome: Outcome) => Promise<void>;
 };
@@ -141,18 +143,17 @@ export async function showPulse(c: MenuContext): Promise<void> {
   const waiting = jobs.filter((j) => j.badge.startsWith('🟡') || j.badge.startsWith('🟠'));
   const soon = jobs.filter((j) => j.approved_version_id && !j.waiting && j.status !== 'sent' && j.event_start && j.event_start >= today && j.event_start <= addDays(today, 2));
   const { data: back } = await db.from('bookings').select('label').eq('workspace_id', c.workspaceId).eq('status', 'confirmed').eq('end_date', addDays(today, -1));
-  const returning = ((back ?? []) as { label: string }[]).map((b) => b.label);
+  const returning = ((back ?? []) as { label: string }[]).map((b) => cleanLabel(b.label));
   const lines = [
-    `${partOfDay()}! Here’s what needs you:`,
+    `${partOfDay()}${c.name ? `, ${c.name}` : ''}! Here’s what needs you today:`,
     '',
-    waiting.length ? `🟡 ${waiting.length} quote${waiting.length > 1 ? 's' : ''} waiting for you` : '🟡 No quotes waiting',
-    soon.length ? `🗓 ${soon.length} event${soon.length > 1 ? 's' : ''} in the next 48 hours: ${soon.slice(0, 3).map((j) => j.title).join('; ')}` : '🗓 No events in the next 48 hours',
-    returning.length ? `📦 Gear coming back today from: ${returning.slice(0, 3).join('; ')}` : '📦 Nothing due back today',
+    waiting.length ? `🟡 ${waiting.length} quote${waiting.length > 1 ? 's are' : ' is'} waiting for your approval` : '🟡 No quotes waiting for you',
+    soon.length ? `🗓 Coming up in the next 2 days: ${soon.slice(0, 3).map((j) => j.title).join('; ')}` : '🗓 No events in the next 2 days',
+    returning.length ? `📦 Gear coming back today from: ${returning.slice(0, 3).join('; ')}` : '📦 No gear due back today',
     '',
-    'Forward a client’s voice note any time, or tap a button below.',
+    waiting.length ? 'Tap a quote below to review it — or forward me a new client request any time.' : 'Forward me a client’s voice note any time, or use the buttons below.',
   ];
-  await say(c, lines.join('\n'));
-  if (waiting.length) await say(c, 'Open one:', inline(waiting.slice(0, 5).map((j) => [{ text: `${j.badge.slice(0, 2)} ${j.title}`.slice(0, 60), callback_data: `j:${j.id}` }])));
+  await say(c, lines.join('\n'), waiting.length ? inline(waiting.slice(0, 5).map((j) => [{ text: `${j.badge.slice(0, 2)} ${j.title}`.slice(0, 60), callback_data: `j:${j.id}` }])) : menuKeyboard);
 }
 
 export const showHelp = (c: MenuContext): Promise<void> => say(c, HELP_TEXT);
@@ -193,7 +194,7 @@ async function showJob(c: MenuContext, jobId: string): Promise<void> {
     `${job.badge}`,
     `${job.event_start ? humanDay(job.event_start) : 'Date TBC'}${job.event_end && job.event_end !== job.event_start ? ` – ${humanDay(job.event_end)}` : ''}${job.venue_label ? ` · ${job.venue_label}` : ''}`,
     '',
-    ...items.slice(0, 12).map((l) => `• ${l.name} × ${l.quantity} — ${formatRM(l.amount_sen)}`),
+    ...items.slice(0, 12).map((l) => `• ${l.name} × ${l.quantity}${l.unit_label === 'sqm' ? ' sqm' : ''} — ${formatRM(l.amount_sen)}`),
     ...(items.length > 12 ? [`…and ${items.length - 12} more lines`] : []),
     ...(snap ? ['', `Total ${formatRM(job.total)} (v${job.version})`, `Deposit ${formatRM(job.deposit)} · Received ${formatRM(job.paid)} · Balance ${formatRM(job.total - job.paid)}`] : ['', 'Not priced yet.']),
     ...(question ? ['', `❓ Waiting for your answer: ${question.prompt}`] : []),
@@ -285,23 +286,28 @@ async function askChange(c: MenuContext, jobId: string): Promise<void> {
 
 // ---------------------------------------------------------------- money
 
-async function nextDue(c: MenuContext, job: JobView): Promise<number> {
+/** The next instalment the client owes, and what to call it. */
+async function nextInstalment(c: MenuContext, job: JobView): Promise<{ amount: number; name: string }> {
   const config = await workspaceConfig(getAdminClient(), c.workspaceId);
+  const plan = paymentPlan(job.total, job.deposit, config.payment_schedule);
+  const names = plan.map((_, i) => (i === 0 ? 'Deposit' : i === plan.length - 1 ? 'Final payment' : 'Second payment'));
   let running = 0;
-  for (const stage of paymentPlan(job.total, job.deposit, config.payment_schedule)) {
+  for (const [i, stage] of plan.entries()) {
     running += stage.amount_sen;
-    if (running > job.paid) return running - job.paid;
+    if (running > job.paid) return { amount: running - job.paid, name: running - job.paid < stage.amount_sen ? `Rest of the ${names[i]!.toLowerCase()}` : names[i]! };
   }
-  return job.total - job.paid;
+  return { amount: job.total - job.paid, name: 'Balance' };
 }
+
+const nextDue = async (c: MenuContext, job: JobView): Promise<number> => (await nextInstalment(c, job)).amount;
 
 async function askPayment(c: MenuContext, jobId: string): Promise<void> {
   const [job] = await loadJobs(c.workspaceId, [jobId]);
   if (!job?.approved_version_id) return say(c, 'Approve the quote first, then record payments.');
   if (job.waiting) return say(c, 'This job has a change you haven’t approved yet — approve it first so the balance is right.');
-  const due = await nextDue(c, job);
+  const { amount: due, name } = await nextInstalment(c, job);
   if (due <= 0) return say(c, `All paid — ${formatRM(job.paid)} received.`);
-  const rows: InlineButton[][] = [[{ text: `✅ ${formatRM(due)} received`, callback_data: `py:${jobId}:${job.paid}:${due}` }]];
+  const rows: InlineButton[][] = [[{ text: `✅ ${name} received (${formatRM(due)})`, callback_data: `py:${jobId}:${job.paid}:${due}` }]];
   if (job.total - job.paid !== due) rows.push([{ text: `✅ Paid in full (${formatRM(job.total - job.paid)})`, callback_data: `py:${jobId}:${job.paid}:${job.total - job.paid}` }]);
   await c.sendJob(jobId, `How much did the client pay for “${job.title}”?\nOther amount? Just type it, e.g. ${job.title.split(/[ ,]/)[0]} paid 3000`, inline(rows));
 }

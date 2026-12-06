@@ -91,14 +91,25 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
     };
 
     try {
-      expect((await say({ text: '/gear 19 dec' })).text).toMatch(/Kara II element: 0 free of 24/);
+      // a brand-new Telegram user is joined to the demo on their first "hi" — no code
+      const STRANGER = CHAT + 7;
+      await db.from('telegram_links').delete().eq('telegram_user_id', STRANGER);
+      await dispatchUpdate(api, { update_id: (update += 1), message: { message_id: 9000, chat: { id: STRANGER }, from: { id: STRANGER, first_name: 'Guest' }, text: '/start' } });
+      await drain();
+      expect(sent.slice(-3).map((x) => x.text).join('\n')).toMatch(/Hi Guest! Welcome to Setia, Team Sound & Light[\s\S]*what needs you/);
+      const { data: joined } = await db.from('telegram_links').select('user_id').eq('telegram_user_id', STRANGER).single();
+      await db.from('telegram_links').delete().eq('telegram_user_id', STRANGER);
+      await db.from('memberships').delete().eq('user_id', (joined as { user_id: string }).user_id);
+      await db.auth.admin.deleteUser((joined as { user_id: string }).user_id);
+
+      expect((await say({ text: '/gear 19 dec' })).text).toMatch(/Kara II element: none left/);
 
       await voice(process.env.LIVE_A!);
       const first = await untilDraft();
       console.log(`QUESTIONS ON NOTE A: ${first.asked}`);
       expect(first.draft.text).toContain('Sat 19 Dec');
       expect(first.draft.text).toMatch(/Kara II element: need 12 more/);
-      expect(first.draft.text).toMatch(/Call LightWave/);
+      expect(first.draft.text).toMatch(/LightWave \(in-house partner\) can cover/);
       expect(first.draft.text.split('\n').length).toBeLessThan(26);
       const full = await tap(first.draft.buttons.find((b) => b.data.startsWith('ls:'))!.data);
       expect(full.text).toMatch(/LED wall P3\.9 × 21 sqm/);
@@ -108,18 +119,23 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
 
       await tap(first.approve);
       const pdf = sent.filter((s) => s.kind === 'doc').at(-1)!;
+      const reply = sent.filter((x) => x.kind === 'text' && x.text.startsWith('Hi! Thank you for considering')).at(-1)!;
+      expect(reply.text).toContain('Team Sound & Light');
+      expect(reply.text).toMatch(/Total: RM29,111\.20 \(including SST\)/);
+      expect(reply.text).toContain('50% deposit to confirm your date: RM14,556.00');
+      expect(reply.text).not.toMatch(/\(Shure|per person per day|Client [A-Z]|balance RM29/);
       expect(pdf.buttons.map((b) => b.label)).toEqual(['✏️ Change something', '💵 Money received']);
 
       const asked = await tap(pdf.buttons[1]!.data);
       const paid = await tap(asked.buttons[0]!.data);
-      expect(paid.text).toContain('date locked');
+      expect(paid.text).toContain('the date and gear are now locked');
       expect((await tap(asked.buttons[0]!.data)).text).toContain('Already recorded');
 
       await voice(process.env.LIVE_B!, { reply_to_message: { message_id: pdf.id } });
       const second = await untilDraft();
       console.log(`QUESTIONS ON NOTE B: ${second.asked}`);
       expect(second.draft.text).toMatch(/Wireless handheld mic.* 4 → 6/);
-      expect(second.draft.text).toMatch(/Setup days 0 → 1/);
+      expect(second.draft.text).toMatch(/➕ Setup day Fri 18 Dec/);
       expect(second.draft.text).toContain('still to collect');
       await tap(second.approve);
       expect(sent.filter((s) => s.kind === 'doc')).toHaveLength(2);
@@ -135,13 +151,13 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       expect(first.draft.text).toContain('MITEC');
 
       expect((await say({ text: '/out' })).text).toContain('Out today');
-      expect((await say({ text: '/money' })).text).toContain('Next 6 weeks');
+      expect((await say({ text: '/money' })).text).toContain('Coming up');
       expect((await say({ text: '/supplier lighting' })).text).toContain('1. LightWave');
       expect((await say({ text: '/kerja' })).text).toContain('Tap a number');
       await say({ text: 'hi' });
-      expect(sent.slice(-2).map((s) => s.text).join('\n')).toMatch(/Good (morning|afternoon|evening)! Here’s what needs you/);
+      expect(sent.slice(-2).map((s) => s.text).join('\n')).toMatch(/Good (morning|afternoon|evening)[^!]*! Here’s what needs you/);
       const dates = await say({ text: '📅 Is my gear free?' });
-      expect((await tap(dates.buttons[0]!.data)).text).toContain('Gear on');
+      expect((await tap(dates.buttons[0]!.data)).text).toMatch(/^📅 \w+ \d+ \w+ 20\d\d/);
       await tap(dates.buttons.at(-1)!.data);
       expect((await say({ text: '19 dec', reply_to_message: { message_id: 1, text: sent.at(-1)!.text } })).text).toContain('19 Dec 2026');
       const types = await say({ text: '📞 Who can lend gear?' });
@@ -151,14 +167,14 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       const change = await tap(job.buttons.find((b) => b.data.startsWith('ch:'))!.data);
       expect(change.text).toContain('What changed');
       expect((await say({ text: '🚚 Out and due back' })).text).toContain('Out today');
-      expect((await say({ text: '💵 Cashflow' })).text).toMatch(/Collected so far: RM[\d,]+\.\d\d[\s\S]*Next 6 weeks/);
+      expect((await say({ text: '💵 Cashflow' })).text).toMatch(/Collected: RM[\d,]+[\s\S]*Coming up \(next 6 weeks\)/);
 
       // typed shortcuts
-      expect((await say({ text: 'is kara free 19 dec?' })).text).toMatch(/19 Dec 2026[\s\S]*Kara II element: 0 free/);
+      expect((await say({ text: 'is kara free 19 dec?' })).text).toMatch(/19 Dec 2026[\s\S]*Kara II element: (none left|overbooked)/);
       expect((await say({ text: "what's out today" })).text).toContain('Out today');
       const pay = await say({ text: 'mitec dinner paid 1000' });
       expect(pay.text).toContain('Record RM1,000.00');
-      expect((await tap(pay.buttons[0]!.data)).text).toContain('Recorded RM1,000.00');
+      expect((await tap(pay.buttons[0]!.data)).text).toContain('Got it — RM1,000.00 received');
 
       // gear shortage: quote only what is free, then undo it
       const trim = second.draft.buttons.find((b) => b.data.startsWith('rq:') && b.label.includes('Moving head'));
@@ -170,8 +186,8 @@ describe.skipIf(!process.env.LIVE_DEMO)('demo script (live)', () => {
       const undone = await tap(undo.data);
       expect(undone.text).toContain('Change undone');
       expect(undone.text).toContain('RM41,207.61');
-      expect(undone.text).toMatch(/💰 Total RM[\d,.]+ → RM[\d,.]+/);
-      expect(undone.text).toContain('Same as the approved quote');
+      expect(undone.text).toMatch(/💰 Total RM41,207\.61 \(unchanged\)/);
+      expect(undone.text).toContain('back to the quote the client already has');
 
       // job card and running log
       const jobs = await say({ text: '📋 My jobs' });
