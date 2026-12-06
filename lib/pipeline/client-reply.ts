@@ -22,6 +22,7 @@ export type ClientReplyInput = {
   categoryLabels?: Record<string, string>;
   /** set on a revised quote: what changed since the version the client last saw */
   diff?: QuoteDiff | null;
+  previousDiscount_sen?: number;
 };
 
 const day = (d: string): string =>
@@ -32,32 +33,25 @@ const plain = (name: string): string => name.replace(/\s*\([^)]*\)/g, '').trim()
 
 const join = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
-/** What the client is getting, by category, naming the main gear — no internal cost lines. */
-function covers(result: QuoteResult, labels: Record<string, string>): string {
-  const gear = new Map<string, { name: string; amount: number }[]>();
-  let support = false;
-  for (const l of result.lines) {
-    if (l.kind !== 'item') continue;
-    // only categories the company labels as gear; crew, meals and transport are summed up as "our crew…"
-    if (!result.gear_list.some((g) => g.code === l.item_code) || /transport|welfare|meal|crew/i.test(`${l.category} ${labels[l.category] ?? ''}`)) {
-      support = true;
-      continue;
-    }
-    gear.set(l.category, [...(gear.get(l.category) ?? []), { name: plain(l.name), amount: l.amount_sen }]);
-  }
-  const parts = [...gear.entries()].map(([cat, items]) => {
-    const top = items.sort((a, b) => b.amount - a.amount).slice(0, 2).map((x) => x.name);
-    const label = labels[cat] ?? cat;
-    // "Audio" → "audio", but keep labels that start with an acronym as written
-    const lead = /^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
-    return `${lead} (${join(top)})`;
+/** What the client asked for, one line each; crew, meals, transport and support gear are summed up. */
+function included(result: QuoteResult): string[] {
+  const gearCodes = new Set(result.gear_list.map((g) => g.code));
+  const gear = result.lines.filter((l) => l.kind === 'item' && l.item_code && gearCodes.has(l.item_code) && !/transport|welfare|meal|crew/i.test(l.category));
+  const asked = gear.filter((l) => l.origin === 'requested');
+  const shown = (asked.length ? asked : gear).slice(0, 10).map((l) => {
+    const name = plain(l.name).replace(/\s+package$/i, '');
+    if (l.unit_label === 'sqm') return `• ${name} (${l.quantity} sqm)`;
+    return l.quantity > 1 ? `• ${l.quantity} × ${name}` : `• ${name}`;
   });
-  if (support) parts.push('our crew, transport and setup');
-  return join(parts);
+  if (shown.length === 0) return [];
+  if (result.rehearsal_dates.length) shown.push(`• Setup day: ${result.rehearsal_dates.map(day).join(' & ')}`);
+  return [...shown, '• Plus the supporting equipment, crew and transport'];
 }
 
+const jobDiscount = (r: QuoteResult): number => Number(r.warnings.find((w) => w.code === 'JOB_DISCOUNT')?.data?.discount_sen ?? 0);
+
 /** "2 more wireless handheld mic", "a setup day on Fri, 18 Dec 2026", "a RM2,000.00 discount" */
-function changes(diff: QuoteDiff): string[] {
+function changes(diff: QuoteDiff, discountBefore: number, discountNow: number): string[] {
   const out: string[] = [];
   const setupBefore = diff.dates.rehearsal_before.length;
   const setupAfter = diff.dates.rehearsal_after.length;
@@ -79,8 +73,7 @@ function changes(diff: QuoteDiff): string[] {
       out.push(d > 0 ? `${d} more ${many}` : `${-d} fewer ${many}`);
     }
   }
-  const discount = diff.totals.discount_total_sen;
-  if (discount.delta !== 0 && setupBefore === setupAfter) out.push(discount.after > 0 ? `a ${formatRM(discount.after)} discount` : 'the discount removed');
+  if (discountNow !== discountBefore) out.push(discountNow > 0 ? `a ${formatRM(discountNow)} discount` : 'the discount removed');
   return out.slice(0, 6);
 }
 
@@ -109,7 +102,7 @@ export function clientReply(i: ClientReplyInput): string {
 
   const lines: string[] = [];
   if (i.diff) {
-    const changed = changes(i.diff);
+    const changed = changes(i.diff, i.previousDiscount_sen ?? 0, jobDiscount(i.result));
     lines.push(`Hi! Here's the updated quotation (v${i.version}) for ${what}${where}${when}.`);
     if (changed.length) lines.push('', `What's changed: ${join(changed)}.`);
     lines.push('', `New total: ${formatRM(t.total_sen)} (including SST)`);
@@ -119,9 +112,10 @@ export function clientReply(i: ClientReplyInput): string {
     } else if (plan.length) lines.push('', 'Payment:', ...plan);
     else lines.push(`Deposit to confirm your date: ${formatRM(t.deposit_required_sen)}`);
   } else {
-    const covered = covers(i.result, i.categoryLabels ?? {});
-    lines.push(`Hi! Thank you for considering ${i.company} 🙏`, '', `Here's our quotation for ${what}${where}${when}${pax}:`, '', `Total: ${formatRM(t.total_sen)} (including SST)`);
-    if (covered) lines.push('', `It covers ${covered}.`);
+    const list = included(i.result);
+    lines.push(`Hi! Thank you for considering ${i.company} 🙏`, '', `Here's our quotation for ${what}${where}${when}${pax}:`);
+    if (list.length) lines.push('', "What's included:", ...list);
+    lines.push('', `Total: ${formatRM(t.total_sen)} (including SST)`);
     lines.push('', ...(plan.length ? ['Payment:', ...plan] : [`Deposit to confirm your date: ${formatRM(t.deposit_required_sen)}`]));
   }
   lines.push('', i.link ? `The full quotation is attached as a PDF, or you can view it here: ${i.link}` : 'The full quotation is attached as a PDF.');

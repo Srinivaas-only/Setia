@@ -18,7 +18,7 @@ import {
 } from '@/lib/pipeline/reports';
 import { serviceDeps } from '@/lib/pipeline/deps';
 import { applyManualOps, loadContext, undoChange, type Actor, type Outcome } from '@/lib/pipeline/service';
-import { formatFullList, type InlineButton } from './format';
+import { categorySummary, formatFullList, type InlineButton } from './format';
 import type { JobSpec } from '@/lib/domain/jobspec';
 
 export const MENU = {
@@ -88,7 +88,7 @@ type JobRow = {
 type JobView = JobRow & { total: number; deposit: number; paid: number; version: number | null; snapshot: QuoteResult | null; badge: string; waiting: boolean };
 
 /** Human status, never the database word. */
-function badgeOf(j: JobRow, total: number, deposit: number, paid: number, openQuestion: boolean): string {
+function badgeOf(j: JobRow, total: number, deposit: number, paid: number, openQuestion: boolean, locked: boolean): string {
   if (j.status === 'cancelled') return '⚪ Cancelled';
   if (openQuestion || j.status === 'needs_answer' || j.status === 'new') return '🟠 Needs your answer';
   if (j.current_version_id && j.current_version_id !== j.approved_version_id) return '🟡 Waiting for approval';
@@ -96,6 +96,8 @@ function badgeOf(j: JobRow, total: number, deposit: number, paid: number, openQu
   if (total > 0 && paid >= total) return '✅ Fully paid';
   if (j.status === 'completed') return '🏁 Done — balance owed';
   if (paid >= deposit && deposit > 0) return '🟢 Confirmed (deposit in)';
+  // a change raised the deposit after the date was already locked
+  if (locked && paid > 0) return `🟢 Date locked · ${formatRM(deposit - paid)} more deposit due`;
   return '🔵 Quote sent — waiting deposit';
 }
 
@@ -109,11 +111,13 @@ async function loadJobs(workspaceId: string, ids?: string[]): Promise<JobView[]>
   const jobs = (data ?? []) as JobRow[];
   if (jobs.length === 0) return [];
   const versionIds = jobs.map((j) => j.current_version_id ?? j.approved_version_id).filter((v): v is string => v !== null);
-  const [{ data: vs }, { data: ps }, { data: qs }] = await Promise.all([
+  const [{ data: vs }, { data: ps }, { data: qs }, { data: bs }] = await Promise.all([
     versionIds.length ? db.from('quote_versions').select('id, version, total_sen, deposit_required_sen, snapshot').in('id', versionIds) : Promise.resolve({ data: [] }),
     db.from('payments').select('job_id, amount_sen').in('job_id', jobs.map((j) => j.id)),
     db.from('questions').select('job_id').eq('status', 'open').in('job_id', jobs.map((j) => j.id)),
+    db.from('bookings').select('job_id').eq('status', 'confirmed').in('job_id', jobs.map((j) => j.id)),
   ]);
+  const held = new Set(((bs ?? []) as { job_id: string }[]).map((x) => x.job_id));
   const byId = new Map(((vs ?? []) as { id: string; version: number; total_sen: number; deposit_required_sen: number; snapshot: QuoteResult }[]).map((v) => [v.id, v]));
   const open = new Set(((qs ?? []) as { job_id: string }[]).map((x) => x.job_id));
   return jobs.map((j) => {
@@ -123,7 +127,7 @@ async function loadJobs(workspaceId: string, ids?: string[]): Promise<JobView[]>
     const deposit = Number(v?.deposit_required_sen ?? 0);
     return {
       ...j, total, deposit, paid, version: v?.version ?? null, snapshot: v?.snapshot ?? null,
-      badge: badgeOf(j, total, deposit, paid, open.has(j.id)),
+      badge: badgeOf(j, total, deposit, paid, open.has(j.id), held.has(j.id)),
       waiting: Boolean(j.current_version_id && j.current_version_id !== j.approved_version_id),
     };
   });
@@ -188,14 +192,13 @@ async function showJob(c: MenuContext, jobId: string): Promise<void> {
   const question = q as { id: string; prompt: string; options: { id: string; label: string }[] } | null;
 
   const snap = job.snapshot;
-  const items = (snap?.lines ?? []).filter((l) => l.kind === 'item');
+  const config = await workspaceConfig(db, c.workspaceId);
+  const labels = Object.fromEntries(((config as { categories?: { key: string; label: string }[] }).categories ?? []).map((x) => [x.key, x.label]));
   const lines = [
     `${job.title}`,
     `${job.badge}`,
     `${job.event_start ? humanDay(job.event_start) : 'Date TBC'}${job.event_end && job.event_end !== job.event_start ? ` – ${humanDay(job.event_end)}` : ''}${job.venue_label ? ` · ${job.venue_label}` : ''}`,
-    '',
-    ...items.slice(0, 12).map((l) => `• ${l.name} × ${l.quantity}${l.unit_label === 'sqm' ? ' sqm' : ''} — ${formatRM(l.amount_sen)}`),
-    ...(items.length > 12 ? [`…and ${items.length - 12} more lines`] : []),
+    ...(snap ? ['', snap.totals.discount_total_sen > 0 ? 'What it covers (after discount, before SST):' : 'What it covers (before SST):', ...categorySummary(snap, labels)] : []),
     ...(snap ? ['', `Total ${formatRM(job.total)} (v${job.version})`, `Deposit ${formatRM(job.deposit)} · Received ${formatRM(job.paid)} · Balance ${formatRM(job.total - job.paid)}`] : ['', 'Not priced yet.']),
     ...(question ? ['', `❓ Waiting for your answer: ${question.prompt}`] : []),
   ];
@@ -204,6 +207,8 @@ async function showJob(c: MenuContext, jobId: string): Promise<void> {
   else if (job.waiting && snap?.can_approve) rows.push([{ text: '✅ Approve & get PDF', callback_data: `ap:${job.current_version_id}` }]);
   if (!question) rows.push([{ text: '✏️ Change something', callback_data: `ch:${jobId}` }]);
   if (job.approved_version_id) rows.push([{ text: '💵 Money received', callback_data: `pd:${jobId}` }, { text: '📄 Reply & PDF again', callback_data: `pdf:${job.approved_version_id}` }]);
+  const listId = job.current_version_id ?? job.approved_version_id;
+  if (listId) rows.push([{ text: '📄 Full price list', callback_data: `ls:${listId}` }]);
   rows.push([{ text: '📜 Job log', callback_data: `lg:${jobId}` }, ...(job.approved_version_id ? [] : [{ text: '🗑 Discard', callback_data: `dx:${jobId}` }])]);
   await c.sendJob(jobId, lines.join('\n'), inline(rows));
 }

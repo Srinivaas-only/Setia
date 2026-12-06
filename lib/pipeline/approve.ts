@@ -153,9 +153,14 @@ export async function approveVersion(
 
   // what changed since the version the client last saw
   let diff: QuoteDiff | null = null;
+  let previousDiscount_sen = 0;
   if (job.approved_version_id) {
     const { data: prev } = await db.from('quote_versions').select('snapshot').eq('id', job.approved_version_id).maybeSingle();
-    if (prev) diff = diffQuotes((prev as { snapshot: QuoteResult }).snapshot, version.snapshot);
+    if (prev) {
+      const before = (prev as { snapshot: QuoteResult }).snapshot;
+      diff = diffQuotes(before, version.snapshot);
+      previousDiscount_sen = Number(before.warnings.find((w) => w.code === 'JOB_DISCOUNT')?.data?.discount_sen ?? 0);
+    }
   }
 
   const t = version.snapshot.totals;
@@ -171,6 +176,7 @@ export async function approveVersion(
     ...(config.payment_schedule ? { stages: config.payment_schedule } : {}),
     categoryLabels: Object.fromEntries((config.categories ?? []).map((c) => [c.key, c.label])),
     diff,
+    previousDiscount_sen,
   });
   void deps.llm;
 

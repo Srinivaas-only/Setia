@@ -522,14 +522,11 @@ export async function answerQuestion(
   const baseline = await baselineFor(deps.db, job);
   const diff = baseline ? diffQuotes(baseline, priced) : null;
   const v = await createVersion(deps, loaded, input, { jobId: job.id, spec: next, result: priced, parentId: job.current_version_id, changeRequestId: q.change_request_id });
-  let changeSummary: { en: string; ms: string } | null = null;
   if (q.change_request_id) {
-    const cr = check(await deps.db.from('change_requests').select('summary').eq('id', q.change_request_id).maybeSingle(), 'change load') as { summary: string | null } | null;
-    if (cr?.summary) changeSummary = { en: cr.summary, ms: cr.summary };
     check(await deps.db.from('change_requests').update({ status: 'applied', result_version_id: v.id }).eq('id', q.change_request_id), 'change update');
     await logEvent(deps.db, { workspaceId: input.workspaceId, type: 'change.applied', source: loaded.source, actorId: input.actor.userId, jobId: job.id, versionId: v.id, payload: { version: v.version } });
   }
-  return { kind: 'draft', jobId: job.id, versionId: v.id, version: v.version, spec: next, result: priced, diff, changeSummary, notApplied: [] };
+  return { kind: 'draft', jobId: job.id, versionId: v.id, version: v.version, spec: next, result: priced, diff, changeSummary: null, notApplied: [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -636,7 +633,8 @@ export async function applyChange(
     spec: next,
     result: priced,
     diff,
-    changeSummary: { en: change.summary_en, ms: change.summary_ms },
+    // the card lists exactly what changed; the model's paraphrase only added noise
+    changeSummary: null,
     notApplied,
   };
 }

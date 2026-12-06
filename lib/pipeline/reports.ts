@@ -187,7 +187,7 @@ export async function moneyReport(db: SupabaseClient, workspaceId: string, today
       return `• Week of ${humanDay(w.a).replace(/^\w+ /, '')}: ${[sure, maybe].filter(Boolean).join(', ') || 'nothing yet'}`;
     }),
     '',
-    `Total coming in: ${whole(sureTotal)} confirmed${maybeTotal ? `, plus ${whole(maybeTotal)} if the open quotes are accepted` : ''}.`,
+    `Next 6 weeks in total: ${whole(sureTotal)} confirmed${maybeTotal ? `, plus ${whole(maybeTotal)} if the open quotes are accepted` : ''}.`,
   ].join('\n');
 }
 

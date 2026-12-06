@@ -117,7 +117,7 @@ async function deliver(api: Api, chatId: number, workspaceId: string, outcome: O
       const categoryLabels = Object.fromEntries(((config as { categories?: { key: string; label: string }[] }).categories ?? []).map((c) => [c.key, c.label]));
       const opts = { categoryLabels, trimmable, version: outcome.version, versionId: outcome.versionId, jobId: outcome.jobId, appUrl, notApplied: outcome.notApplied, plan, undo: Boolean(outcome.diff) && outcome.version > 1 };
       const card = outcome.diff
-        ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? outcome.diff.summary, opts)
+        ? formatDiffMessage(outcome.spec, outcome.result, outcome.diff, outcome.changeSummary?.en ?? '', opts)
         : formatDraftMessage(outcome.spec, outcome.result, outcome.spec.client_label ?? 'Client', opts);
       await sendJobMessage(api, chatId, workspaceId, outcome.jobId, card.text, card.replyMarkup);
       return;

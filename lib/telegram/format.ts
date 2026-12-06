@@ -152,7 +152,7 @@ function headline(spec: JobSpec): string {
   return [spec.title, `${when}${spec.venue ? ` · ${spec.venue.label}` : ''}${spec.pax ? ` · ${spec.pax.toLocaleString('en-US')} pax` : ''}`].join('\n');
 }
 
-function categorySummary(result: QuoteResult, labels: Record<string, string> = {}): string[] {
+export function categorySummary(result: QuoteResult, labels: Record<string, string> = {}): string[] {
   const totals = new Map<string, number>();
   for (const line of result.lines) totals.set(line.category, (totals.get(line.category) ?? 0) + line.amount_sen);
   return [...totals.entries()].filter(([, sen]) => sen > 0).map(([c, sen]) => `• ${labels[c] ?? c.charAt(0).toUpperCase() + c.slice(1)} ${rm0(sen)}`);
@@ -194,6 +194,9 @@ export function formatDiffMessage(
   opts: CardOptions = {},
 ): { text: string; replyMarkup: { inline_keyboard: InlineButton[][] } } {
   const total = diff.totals.total_sen;
+  // with a job discount in play, show each change at its list price and the discount on its own line
+  const atList = jobDiscountOf(result) > 0 || diff.totals.discount_total_sen.delta < 0;
+  const deltaOf = (l: QuoteDiff['lines'][number]): number => (atList ? (l.after?.gross_sen ?? 0) - (l.before?.gross_sen ?? 0) : l.amount_delta_sen);
   const changes: string[] = [];
   const showBefore = diff.dates.show_before.join();
   if (showBefore !== diff.dates.show_after.join()) {
@@ -202,7 +205,7 @@ export function formatDiffMessage(
   const setupBefore = diff.dates.rehearsal_before.length;
   const setupAfter = diff.dates.rehearsal_after.length;
   if (setupBefore !== setupAfter) {
-    const setupCost = diff.lines.filter((l) => (l.after ?? l.before)!.kind === 'rehearsal').reduce((n, l) => n + l.amount_delta_sen, 0);
+    const setupCost = diff.lines.filter((l) => (l.after ?? l.before)!.kind === 'rehearsal').reduce((n, l) => n + deltaOf(l), 0);
     const added = diff.dates.rehearsal_after.filter((d) => !diff.dates.rehearsal_before.includes(d));
     changes.push(
       setupAfter > setupBefore
@@ -219,10 +222,11 @@ export function formatDiffMessage(
     if (onlyRepriced(l) && (discountChanged || setupBefore !== setupAfter)) continue;
     // same gear, same price before discount: it only moved because the job discount was re-spread
     if (l.change === 'changed' && l.before!.gross_sen === l.after!.gross_sen && l.fields.every((f) => f === 'amount_sen' || f === 'discount_sen')) continue;
-    if (l.change === 'added') changes.push(`➕ ${l.name}${line.kind === 'item' ? ` × ${l.after!.quantity}` : ''} · ${signed(l.amount_delta_sen)}`);
-    else if (l.change === 'removed') changes.push(`➖ ${l.name} · ${signed(l.amount_delta_sen)}`);
-    else if (l.before!.quantity !== l.after!.quantity) changes.push(`✏️ ${l.name} ${l.before!.quantity} → ${l.after!.quantity} · ${signed(l.amount_delta_sen)}`);
-    else changes.push(`✏️ ${l.name} · ${signed(l.amount_delta_sen)}`);
+    const money = signed(deltaOf(l));
+    if (l.change === 'added') changes.push(`➕ ${l.name}${line.kind === 'item' ? ` × ${l.after!.quantity}` : ''} · ${money}`);
+    else if (l.change === 'removed') changes.push(`➖ ${l.name} · ${money}`);
+    else if (l.before!.quantity !== l.after!.quantity) changes.push(`✏️ ${l.name} ${l.before!.quantity} → ${l.after!.quantity} · ${money}`);
+    else changes.push(`✏️ ${l.name} · ${money}`);
   }
   if (discountChanged) {
     const now = jobDiscountOf(result);
@@ -231,10 +235,9 @@ export function formatDiffMessage(
   const t = result.totals;
   const text = [
     `✏️ Quote v${opts.version ?? 2} — ${headline(spec)}`,
-    // the card calls them setup days; the AI's summary sometimes says "rehearsal"
-    ...(summary ? [`“${summary.replace(/\brehearsal\b/gi, 'setup').replace(/\s*\.\s*$/, '')}”`] : []),
+    ...(summary ? [summary] : []),
     '',
-    'What changed:',
+    'What changed (prices before SST):',
     ...(changes.length ? changes.slice(0, 10) : [total.delta === 0 ? '• Nothing — back to the quote the client already has' : '• Prices only']),
     ...(changes.length > 10 ? [`…and ${changes.length - 10} more (tap Full price list)`] : []),
     '',
@@ -259,15 +262,16 @@ export function formatFullList(spec: JobSpec, result: QuoteResult, version: numb
     body.push('', `${labels[cat] ?? cat.charAt(0).toUpperCase() + cat.slice(1)}`);
     for (const l of lines) {
       const qty = l.kind === 'item' ? ` × ${l.quantity}${l.unit_label && !['pcs', 'package', 'job'].includes(l.unit_label) ? ` ${l.unit_label}` : ''}${l.days && l.days > 1 ? `, ${l.days} days` : ''}` : '';
-      body.push(`• ${l.name}${qty} — ${formatRM(l.amount_sen)}`);
+      body.push(`• ${l.kind === 'rehearsal' ? 'Setup day' : l.name}${qty} — ${formatRM(l.gross_sen)}`);
     }
   }
   return clip([
     `📄 Quote v${version} — ${spec.title}`,
     ...body,
     '',
+    ...(t.discount_total_sen > 0 ? [`Discount −${formatRM(t.discount_total_sen)}`] : []),
     `Subtotal ${formatRM(t.subtotal_sen)}`,
-    ...t.tax_lines.map((x) => `${x.label} ${(x.rate_bps / 100).toFixed(0)}% ${formatRM(x.tax_sen)}`),
+    ...t.tax_lines.map((x) => `${x.label}: ${formatRM(x.tax_sen)}`),
     `Total ${formatRM(t.total_sen)}`,
     ...(plan.length ? ['', 'Payment plan:', ...plan] : []),
   ].join('\n'));
