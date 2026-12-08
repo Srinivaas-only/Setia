@@ -111,13 +111,15 @@ function namedItem(words: string, catalogue: Catalogue, codes: string[]): string
  * Repairs for how models phrase changes:
  *  - "add a setup day" returned as a new unknown item is a rehearsal-day change;
  *  - "add 2 more mics" returned as a new unnamed item raises the existing line
- *    (or at least resolves to the catalogue item it names).
+ *    (or at least resolves to the catalogue item it names);
+ *  - "add 2 more X" that the model dropped altogether is restored from the words.
  */
-export function tidyOps(ops: ChangeOp[], spec: JobSpec, catalogue: Catalogue): ChangeOp[] {
-  return ops.map((op) => {
+export function tidyOps(ops: ChangeOp[], spec: JobSpec, catalogue: Catalogue, transcript = ''): ChangeOp[] {
+  const repaired = ops.map((op): ChangeOp => {
     if (op.op !== 'add_line' || op.line.item_ref !== null) return op;
     const words = `${op.line.free_text} ${op.evidence}`;
-    if (SETUP_DAY.test(words)) {
+    // one sentence may ask for gear and a setup day at once: words that name gear stay gear
+    if (SETUP_DAY.test(words) && !namedItem(op.line.free_text, catalogue, Object.keys(catalogue.items))) {
       const date = /\d{4}-\d{2}-\d{2}/.exec(words)?.[0];
       return {
         op: 'set_rehearsal',
@@ -136,6 +138,34 @@ export function tidyOps(ops: ChangeOp[], spec: JobSpec, catalogue: Catalogue): C
     }
     return { ...op, line: { ...op.line, item_ref: code } };
   });
+  return [...repaired, ...droppedAdditions(repaired, spec, catalogue, transcript)];
+}
+
+const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** "add two more <words>" / "tambah lagi 2 <words>", up to the next "and" or punctuation */
+const ADD_MORE = new RegExp(
+  `(?<!\\b(?:don't|dont|not|no need to|jangan|tak payah)\\s)\\b(?:add|tambah)\\s+(?:lagi\\s+)?(\\d{1,3}|${COUNT_WORDS.join('|')})\\s+(?:(?:more|extra|lagi)\\s+)?((?:(?!\\b(?:and|dan|then)\\b)[a-z0-9' -]){3,60})`,
+  'gi',
+);
+
+/** Quantities the words ask to add to a line already on the job, when no operation touches that line. */
+function droppedAdditions(ops: ChangeOp[], spec: JobSpec, catalogue: Catalogue, transcript: string): ChangeOp[] {
+  const out: ChangeOp[] = [];
+  for (const [said, count, words] of transcript.matchAll(ADD_MORE)) {
+    const code = namedItem(words!, catalogue, Object.keys(catalogue.items));
+    const line = spec.lines.find((l) => l.item_ref === code);
+    if (!code || !line || line.quantity === null) continue;
+    const touched = [...ops, ...out].some((op) =>
+      op.op === 'add_line' ? op.line.item_ref === code
+      : op.op === 'update_line' || op.op === 'remove_line'
+        ? ('line_id' in op.target ? op.target.line_id === line.id : op.target.item_ref === code)
+        : false);
+    if (touched) continue;
+    const more = /^\d/.test(count!) ? Number(count) : COUNT_WORDS.indexOf(count!.toLowerCase()) + 1;
+    if (more < 1) continue;
+    out.push({ op: 'update_line', target: { line_id: line.id }, set: { quantity: line.quantity + more }, evidence: said.trim().slice(0, 120), confidence: 1 });
+  }
+  return out;
 }
 
 export const tidyAfterOps = defaultQuantity;

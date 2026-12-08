@@ -103,3 +103,31 @@ describe('the voice note the owner actually sent', () => {
     expect(out.venue?.label).toBe('MITEC');
   });
 });
+
+describe('"add N more" that the model dropped', () => {
+  const job = spec({ lines: [{ ...line('MIC-HH', 'four wireless mic'), id: 'l4', quantity: 4 }] });
+  const note = 'client wants to add two more wireless mic dan and add one setup day on eighteen december';
+  const setup = { op: 'set_rehearsal' as const, count: 1, dates: ['2026-12-18'], evidence: 'add one setup day', confidence: 0.9 };
+  const raised = (ops: ReturnType<typeof tidyOps>) => ops.filter((o) => o.op === 'update_line');
+
+  it('keeps the mics when the model sends the whole sentence as one new item', () => {
+    const add = { op: 'add_line' as const, line: { ...line(null, note), quantity: 2 }, evidence: note, confidence: 1 };
+    expect(tidyOps([add, setup], job, catalogue, note)).toMatchObject([{ op: 'update_line', set: { quantity: 6 } }, { op: 'set_rehearsal', count: 1 }]);
+  });
+  it('raises the existing line from the words themselves', () => {
+    const out = tidyOps([setup], job, catalogue, note);
+    expect(raised(out)).toMatchObject([{ target: { line_id: 'l4' }, set: { quantity: 6 } }]);
+  });
+  it('reads Malay and digits', () => {
+    expect(raised(tidyOps([], job, catalogue, 'tambah lagi 2 wireless mic'))).toMatchObject([{ set: { quantity: 6 } }]);
+  });
+  it('does not add twice when the model already did it', () => {
+    const done = { op: 'update_line' as const, target: { line_id: 'l4' }, set: { quantity: 6 }, evidence: 'add two more', confidence: 1 };
+    expect(tidyOps([done], job, catalogue, note)).toEqual([done]);
+  });
+  it('leaves refusals, days and items not on the job alone', () => {
+    for (const words of ["don't add two more wireless mic", 'add two more setup days', 'add two more lapel mic']) {
+      expect(raised(tidyOps([], job, catalogue, words))).toEqual([]);
+    }
+  });
+});
